@@ -70,8 +70,10 @@ export function picture(sheets: Sheet[], tone: Tone, top: number, width: number,
   let cards = "";
   for (const { bones, coat } of sheets) {
     for (const b of bones) {
-      const [kind, x, y, w, h, r, n = 0] = b;
+      const [kind, x, y, w, h, r0, n = 0] = b;
       if (kind === BARS || kind === RULE) continue;
+      // CSS makes a pill of a corner larger than its box, SVG an ellipse.
+      const r = Math.min(r0, w / 2, h / 2);
       const [color, border] = coat(n) ?? [];
       const at = (dy = 0, grow = 0) => `<rect x="${x - grow}" y="${y + dy - grow}" width="${w + 2 * grow}" height="${h + 2 * grow}" rx="${r + grow}"`;
       if (kind === RAISED) cards += `${at(1.5, 1)} fill="#000" fill-opacity=".035"/>${at(0.5, 0.5)} fill="#000" fill-opacity=".05"/>`;

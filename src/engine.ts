@@ -18,13 +18,13 @@
 // clicked, so it can never be in the way. Data is never held back for an
 // animation. And only shapes and colours are stored: no text, and addresses
 // only as hashes.
-import { type Bone, best, distance, extend, hash, journey, type Layout, pack, remember, sketch, trim, unpack, urlKey, valid } from "./core.js";
+import { type Bone, best, blend, distance, expand, extend, hash, journey, type Layout, pack, remember, type Shipped, sketch, trim, unpack, urlKey, valid } from "./core.js";
 import { BASE, inkColor, LEAVE, LEAVING, leave, none, outline, rules, type Tone } from "./draw.js";
 import { childAt, clear, coatOf, coats, gaps, holdsReal, isBar, isCard, type Leaf, nameOf, pathOf, px, resolve, same, scan, segment, selector, TABLE } from "./scan.js";
 
 export const KEY = "dejabone.v2";
 /** What placeholders are called: ours, and those of the common libraries. */
-const KNOWN = [".bone", ".react-loading-skeleton", ".MuiSkeleton-root", ".ant-skeleton", ".chakra-skeleton", ".mantine-Skeleton-root", ".v-skeleton-loader", ".el-skeleton", ".p-skeleton", "[data-slot=skeleton]"];
+const KNOWN = [".bone", ".react-loading-skeleton", ".MuiSkeleton-root", ".ant-skeleton", ".chakra-skeleton", ".mantine-Skeleton-root", ".v-skeleton-loader", ".el-skeleton", ".p-skeleton", ".q-skeleton", ".n-skeleton", ".t-skeleton", ".arco-skeleton", ".semi-skeleton", ".rt-Skeleton", ".fui-Skeleton", ".cds--skeleton", ".k-skeleton", ".e-skeleton", ".skeleton-loader", "ion-skeleton-text", "sl-skeleton", "wa-skeleton", ".placeholder-glow .placeholder", ".placeholder-wave .placeholder", "[data-slot=skeleton]"];
 
 const MAX_REGIONS = 48;
 /** A wait shorter than this shows nothing: a flash is worse than a moment of nothing. */
@@ -114,8 +114,8 @@ export interface Options {
   reducedMotion?: () => boolean;
   /** What else changes every measurement, such as a compact view: each answer has layouts of its own. */
   variant?: () => string;
-  /** Layouts learnt elsewhere, from `memory()`: a first visit is then drawn like a second one. */
-  seed?: Layout[];
+  /** Layouts learnt elsewhere, by the command `npx dejabone` or from `memory()`: a first visit is then drawn like a second one. */
+  seed?: Shipped[];
 }
 
 export interface Dejabone {
@@ -141,7 +141,7 @@ const today = () => Math.floor(Date.now() / 86_400_000);
 export function read(): Layout[] {
   try {
     const all = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(all) ? all.filter((l) => valid(l) && today() - l.t <= 30) : [];
+    return Array.isArray(all) ? all.filter((l) => valid(l) && Math.abs(today() - l.t) <= 30) : [];
   } catch {
     return [];
   }
@@ -153,8 +153,9 @@ const lonely = (l: Layout) => !l.a && !l.q;
 const touch = (a: Bone, [l, t, r, b]: Leaf["box"]) => a[1] < r && l < a[1] + a[3] && a[2] < b && t < a[2] + a[4];
 
 /** Starts watching. A second call returns the first watcher. */
-export function install({ classes = [], reducedMotion: still = calmest, variant = () => "", seed = [] }: Options = {}): Dejabone {
+export function install({ classes = [], reducedMotion: still = calmest, variant = () => "", seed: given = [] }: Options = {}): Dejabone {
   if (current) return current;
+  const seed = expand(given);
   const doc = document;
   const storage = localStorage;
   const win = doc.defaultView as Window & typeof globalThis;
@@ -259,10 +260,22 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       });
     });
   };
+  /** What a height leaves out: padding and borders, where they are not counted in it. Asked once in a wait. */
+  let frames = new WeakMap<Element, number>();
+  const frame = (el: Element): number => {
+    let n = frames.get(el);
+    if (n === undefined) {
+      const c = getComputedStyle(el);
+      n = c.boxSizing === "border-box" ? 0 : px(c.paddingTop) + px(c.paddingBottom) + px(c.borderTopWidth) + px(c.borderBottomWidth);
+      frames.set(el, n);
+    }
+    return n;
+  };
   /** Says everything that is drawn and held in one go. What did not change costs nothing. */
   const apply = () => {
     let css = window_ ? window_.css() : "";
-    const keep = (el: Element, { h, g }: Layout) => (h ? `${selector(el)}{height:${h}px!important;max-height:none!important;${g ? `margin-block:${g}!important` : ""}}` : "");
+    // A flex box squeezes what is empty, so the height is the least height too.
+    const keep = (el: Element, { h, g }: Layout) => (h ? `${selector(el)}{${["height", "min-height"].map((p) => `${p}:${Math.max(0, h - frame(el))}px!important;`).join("")}max-height:none!important;${g ? `margin-block:${g}!important` : ""}}` : "");
     for (const [el, l] of holding) css += keep(el, l);
     for (const [el, room] of [...pushed, ...[...regions.values()].flatMap((r) => r.pushes)]) css += `${selector(el)}{margin-top:${room}px!important}`;
     for (const r of regions.values()) css += r.held.map(([el, l]) => (r.el.contains(el) ? keep(el, l) : "")).join("") + keep(r.el, r.layout) + r.css();
@@ -443,7 +456,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
   const coverWindow = () => {
     if (!doc.body || window_) return;
     const w = win.innerWidth;
-    const l = best(layouts(), { k: WINDOW, u: key, s: () => "0", e: env(), w, x: "~" });
+    const l = best(layouts(), { k: WINDOW, u: key, s: () => "0", e: env(), w, v: w, x: "~" });
     if (!l) return;
     const tone = toneOf(doc.body);
     const bones = fit(l, w);
@@ -554,13 +567,17 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
 
   /** Holds a place for them, by making room beside what is there already. */
   const expect = () => {
-    const all = layouts().filter((l) => l.p !== undefined && distance(l.u, key) <= 1);
+    const near = (l: Layout) => Math.abs(l.c - win.innerWidth);
+    // What came with the app is a guess about this page. Once it was seen here, that is known better.
+    const all = layouts().filter((l) => l.p !== undefined && distance(l.u, key) <= 1 && (l.t || !store!.some((o) => o.u === l.u))).sort((a, b) => near(a) - near(b));
     if (!all.length && !cards.size) return;
     const e = env();
-    for (const layout of all) {
+    for (let layout of all) {
       if (layout.e !== e || cards.size >= 8 || [...cards].some((c) => c.layout.p === layout.p && c.layout.k === layout.k)) continue;
       const parent = resolve(doc, layout.p!);
-      if (!parent || settled.has(parent) || (lonely(layout) && parent.childElementCount) || childAt(parent, layout.k) || (layout.s === "1" ? Math.abs(win.innerWidth - layout.c) > 1 || parent.clientWidth > layout.w + 1 : Math.abs(parent.clientWidth - layout.w) > 1)) continue;
+      if (!parent || settled.has(parent) || (lonely(layout) && parent.childElementCount) || childAt(parent, layout.k)) continue;
+      if (layout.s === "1" ? near(layout) > 1 || parent.clientWidth > layout.w + 1 : Math.abs(parent.clientWidth - layout.w) > 1 && layout.t) continue;
+      if (layout.s !== "1") layout = blend(all, layout, parent.clientWidth, "~", win.innerWidth);
       const above = layout.a ? childAt(parent, layout.a) : undefined;
       const below = layout.q ? childAt(parent, layout.q) : undefined;
       if ((layout.a && !above) || (layout.q && !below)) continue;
@@ -764,6 +781,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
   };
 
   const begin = () => {
+    frames = new WeakMap();
     if (after) done();
     [page] = place();
     key = urlKey(...place());
@@ -923,7 +941,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
           if (!found.has(c)) {
             const w = c.getBoundingClientRect().width;
             const b = before.get(c);
-            found.set(c, w && b ? best(all, { k: hash(b.path), u: key, s: () => String(b.count), e, w, x: b.x }) : undefined);
+            found.set(c, w && b ? best(all, { k: hash(b.path), u: key, s: () => String(b.count), e, w, v: win.innerWidth, x: b.x }) : undefined);
           }
           const l = found.get(c);
           if (l) {
@@ -1063,6 +1081,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     }
   };
   const resize = () => {
+    frames = new WeakMap();
     if (window_) {
       window_ = undefined;
       coverWindow();

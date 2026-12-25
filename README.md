@@ -69,6 +69,14 @@ That is the trouble with skeletons drawn by hand:
 
 You add one line. Nobody draws a skeleton, and nobody has to keep one up to date. When the page changes, it learns the new one by itself.
 
+**And somebody who was never here?** They have nothing to remember. So one command opens your pages before you ship and puts their shapes into your app:
+
+```sh
+npx dejabone http://localhost:3000 /orders /settings
+```
+
+Now the very first visit looks like a second one, [in a window of any width](#any-window-width-from-a-few-captures).
+
 ## How it works
 
 Think of a friend who has been in the room before. Ask them in the dark where the sofa is, and they can point.
@@ -80,9 +88,29 @@ Think of a friend who has been in the room before. Ask them in the dark where th
 
 The moment your data arrives, you see it. The shapes fade behind it, and data never waits for an animation.
 
+### Any window width, from a few captures
+
+A page looks different at every window width, and nobody can capture them all. Here is the trick.
+
+Make a window slowly wider and watch one shape. It moves in a **straight line**. Then something turns: a menu folds, a column drops, a word wraps. After that it is a straight line again.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/turns-dark.svg">
+  <img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/turns-light.svg" width="100%" alt="The place of a shape against the window width: straight lines, broken where the page turns. One capture on each side of a break says everything between.">
+</picture>
+
+And two points are all it takes to know a straight line. So the command looks for the **turning points**:
+
+1. It captures your page at the widths most screens have.
+2. It predicts each capture from the ones around it, and looks where it was wrong.
+3. There it captures again: on both sides of a turning point your stylesheet names, or else in the middle.
+4. It drops every capture the others foretell exactly.
+
+[Drag the window yourself](https://abhijeet-oxide.github.io/dejabone/#first) and watch the shapes stay on the page.
+
 ### Which skeleton does it draw?
 
-The same page is not always the same. So it asks four questions, and the first yes decides:
+The same page is not always the same. So it asks four questions, and the first yes decides. What this browser has seen itself comes before what was shipped.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/choose-dark.svg">
@@ -162,9 +190,38 @@ While most of the screen is a skeleton, it does not scroll, because there is not
 
 ## The numbers
 
-Everything here is measured by tests in this repository, in Chromium. Your numbers will differ a little.
+Everything here is measured by code in this repository, in Chromium. Your numbers will differ a little.
 
-**How well does it fit?** We count the lines, pictures and buttons on the finished page. How many had a shape of their own size, within 8 pixels of the right place?
+**On real websites.** News, shops, banks, universities, documentation, the big UI libraries. Each dot is one of them, on its first visit:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/sites-dark.svg">
+  <img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/sites-light.svg" width="100%" alt="Every website as a dot, by how much of it had its shape in place on a first visit, for dejabone and boneyard. The table below sums it up.">
+</picture>
+
+<!-- sites -->
+| Shapes in place, average of 241 websites | **dejabone** | boneyard |
+|---|---|---|
+| First visit, widths most screens have | **92%** | 18% |
+| First visit, any other width | **80%** | 6% |
+| Coming back | **95%** | 18% |
+| First visit, counted by area instead of edges | **89%** | 68% |
+| Shapes to ship for a page, typically | 2.3 kB | **0.9 kB** |
+<!-- /sites -->
+
+<details>
+<summary><b>How was this done, and what does it not say?</b></summary>
+<br>
+
+- Both tools captured each page at the widths their own commands choose: up to 32 for dejabone, 3 for boneyard. Then we asked what each would draw at 11 widths people really have (ten of them dejabone's command captures itself), and at 15 odd ones no command had captured.
+- "In place" is strict: both edges and the middle within 8 pixels. By area is kinder, so it is there too.
+- The content was the same before and after. When it changes, see [the next table](#next-to-other-tools).
+- The sites that do worst move by themselves: running counters, moving banners, pictures that change on every visit.
+- The list is [`test/sites/list.txt`](test/sites/list.txt), every result is in [`docs/sites.json`](docs/sites.json), and `npm run sites` does it again.
+
+</details>
+
+**On our own demo pages, with five tools.** We count the lines, pictures and buttons on the finished page. How many had a shape of their own size, within 8 pixels of the right place?
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/chart-dark.svg">
@@ -175,13 +232,13 @@ Everything here is measured by tests in this repository, in Chromium. Your numbe
 
 | Page | Learning the page | Whole load without | Whole load with |
 |---|---|---|---|
-| 30 rows | 10 to 24 ms | 30 to 58 ms | 100 to 200 ms |
-| 1,000 rows | 10 to 24 ms | 90 to 160 ms | 190 to 340 ms |
-| 10,000 rows | 10 to 24 ms | 720 to 1,240 ms | 920 to 1,520 ms |
+| 30 rows | 10 to 30 ms | 30 to 58 ms | 100 to 225 ms |
+| 1,000 rows | 10 to 30 ms | 90 to 160 ms | 190 to 400 ms |
+| 10,000 rows | 10 to 30 ms | 720 to 1,330 ms | 920 to 1,660 ms |
 
 | | |
 |---|---|
-| Size | 15.9 kB compressed, no dependencies |
+| Size | 15.7 kB compressed, no dependencies |
 | Storage | 64,000 characters at most |
 | Ten thousand product pages | Under 4,000 characters, and your other pages stay remembered |
 | Memory | About half a megabyte, when full |
@@ -204,26 +261,28 @@ One dashboard, loading for a person with a shorter list than the skeletons were 
 <!-- versus -->
 | | **dejabone** | boneyard | react-loading-skeleton | MUI | Ant Design |
 |---|---|---|---|---|---|
-| **Shapes in the right place**<br>same data as the skeleton was made with | **100%** | 63% | 15% | 21% | 17% |
-| **Shapes in the right place**<br>a person with a shorter list | **100%** | 39% | 13% | 18% | 17% |
+| **Shapes in the right place**<br>first visit, on a laptop, a monitor and a phone | **100%** | 63% | 15% | 21% | 17% |
+| **Shapes in the right place**<br>first visit, in windows nobody captured | **98%** | 30% | 15% | 24% | 19% |
+| **Shapes in the right place**<br>first visit, a person with a shorter list | **50%** | 39% | 13% | 18% | 17% |
+| **Shapes in the right place**<br>every later visit of that person | **100%** | 39% | 13% | 18% | 17% |
 | **Shapes in the right place**<br>the data changed since the last visit | **50%** | 39% | 13% | 18% | 17% |
-| **Shapes in the right place**<br>the very first visit | 0% | **63%** | 15% | 21% | 17% |
-| **Page height is wrong by**<br>a person with a shorter list, on average | **0 px** | 179 px | 173 px | 152 px | 157 px |
-| **Size**<br>compressed, added to a React app | 15.6 kB | 6.8 kB | **1.9 kB** | 31.2 kB | 50.4 kB |
+| **Page height is wrong by**<br>later visits of that person, on average | **0 px** | 179 px | 173 px | 152 px | 157 px |
+| **Size**<br>compressed, added to a React app | 16.5 kB | 6.8 kB | **1.9 kB** | 31.2 kB | 50.4 kB |
+| **Shapes that ship with the app**<br>compressed, for these three pages | 6.9 kB | **3.5 kB** | none | none | none |
+| **Capturing them before you ship**<br>three pages, one command | 48 s | **13 s** | none | none | none |
 | **Elements in the page for it**<br>while it waits | **1** | 47 | 191 | 99 | 179 |
-| **Skeleton is on screen after**<br>processor slowed four times | **100 ms** | **96 ms** | 132 ms | 128 ms | 176 ms |
-| **Work on the page's own thread**<br>in three seconds of waiting | 23 ms | **20 ms** | 32 ms | **18 ms** | 316 ms |
-| **Work of the whole browser**<br>in three seconds of waiting, no graphics card | 1,100 ms | 950 ms | 810 ms | **670 ms** | 1,660 ms |
-| **What you do for each page** | Nothing | Wrap it, and run a command after each change | Draw it by hand | Draw it by hand | Draw it by hand |
-| **Works with** | React, Preact, Vue, Svelte, plain HTML | React, Preact, Vue, Svelte, Angular, React Native | React | React | React |
+| **Skeleton is on screen after**<br>processor slowed four times | 124 ms | **100 ms** | 148 ms | 120 ms | 188 ms |
+| **Work on the page's own thread**<br>in three seconds of waiting | **18 ms** | **18 ms** | 27 ms | **16 ms** | 290 ms |
+| **Work of the whole browser**<br>in three seconds of waiting, no graphics card | 930 ms | 860 ms | 730 ms | **600 ms** | 1,600 ms |
+| **What you do for each page** | Nothing. One command for all pages, if first visits matter | Wrap it, and run a command after each change | Draw it by hand | Draw it by hand | Draw it by hand |
+| **Works with** | React, Preact, Vue, Svelte, Angular, Solid, web components, plain HTML | React, Preact, Vue, Svelte, Angular, React Native | React | React | React |
 <!-- /versus -->
 
 **When another tool is the better choice:**
 
-- **The very first visit matters most.** [boneyard](https://github.com/0xGF/boneyard) captures your pages before you ship, so its shapes are there from the start. dejabone has nothing to remember yet. It shows your own placeholder, unless you [ship a seed](#install).
-- **Every kilobyte counts.** react-loading-skeleton is much smaller.
-- **You already load MUI or Ant Design.** Then their skeletons cost you far less than the size above. dejabone also works on top of them.
 - **React Native.** boneyard has it. dejabone is for browsers only.
+- **Every kilobyte counts.** boneyard is less than half the size and its shapes are half as big. It captures them faster too, because it takes three widths. react-loading-skeleton is smaller still.
+- **You want a skeleton for one box, with a fixed look.** Then drawing it by hand with the library you have is fine. dejabone also works on top of MUI and Ant Design.
 
 <details>
 <summary><b>How was this measured, and is it fair?</b></summary>
@@ -232,7 +291,8 @@ One dashboard, loading for a person with a shorter list than the skeletons were 
 - Three pages (dashboard, shop, inbox) on three screens (1280, 1440 and 390 pixels wide), in one small React app. Only the skeleton tool is swapped.
 - Every tool is used as its documentation says. boneyard's own command captured the pages at its own three widths.
 - The skeletons for react-loading-skeleton, MUI and Ant Design are drawn by us, with care: the page's own cards and grid, and the right number of rows. Only the widths of the texts are guessed. **With enough patience they can match too**, page by page, until the page changes. So these three say more about drawing by hand than about the libraries.
-- dejabone's numbers are for a second visit. The first visit has a row of its own.
+- For first visits, dejabone's own command captured the pages, as boneyard's did. Without running it, a first visit shows your own placeholder: 0% in place.
+- The windows nobody captured are 377, 455, 540, 702, 948, 1093, 1333 and 1625 pixels wide.
 - The browser ran without a graphics card. With one, moving shapes costs all of them less.
 - react-content-loader is not here: you draw each skeleton as an SVG, so its fit is the fit of your drawing.
 - Versions: boneyard-js 1.10.0, react-loading-skeleton 3.5.0, @mui/material 9.6.0, antd 6.7.5, react 19.3.1, chromium 159.0.8154.112.
@@ -241,7 +301,7 @@ It is all in [`test/versus`](test/versus). Run it with `npm run versus`, and tel
 
 </details>
 
-**Works with**, tested on every change with the real packages, and not one warning is allowed: React (also server-rendered) · Preact · Vue · Svelte · custom elements · Ant Design · MUI · react-loading-skeleton
+**Works with**, tested on every change with the real packages, and not one warning is allowed: React (also server-rendered) · Preact · Vue · Svelte · Angular · Solid · web components · plain HTML · Ant Design · MUI · Chakra UI · Mantine · Bootstrap · react-loading-skeleton · ngx-skeleton-loader
 
 ## Install
 
@@ -263,7 +323,7 @@ The package is not on npm yet. Until it is, build it from this repository: `npm 
 
 **Now it needs to know when something is loading.**
 
-- You already use skeletons from Ant Design, MUI or react-loading-skeleton? You are done.
+- You already use skeletons from Ant Design, MUI, Chakra, Mantine, Bootstrap, Vuetify, Element Plus, PrimeVue, shadcn/ui, Ionic, Shoelace, Fluent, Carbon, Radix or react-loading-skeleton? You are done.
 - You have your own? Tell it the class:
 
   ```js
@@ -294,16 +354,24 @@ Cache-Control: public, max-age=31536000, immutable
 <summary><b>Make the very first visit good too</b></summary>
 <br>
 
-Nobody can remember a page they never saw. But you have seen it. Open your pages once, copy what was learnt, and ship it with your app:
+Start your app, with test data in it. Then:
 
-```js
-import { dejabone, memory } from "dejabone";
-
-JSON.stringify(memory()); // in your own browser: save this as seed.json
-dejabone({ seed });       // in your app
+```sh
+npx dejabone http://localhost:3000 /orders /orders/1 /settings
 ```
 
-A seed fits screens up to 15% wider or narrower. So do it once on a laptop, and once on a phone.
+It opens each page as a new visitor would, and writes `dejabone.seed.js`. Import that file instead of `dejabone/auto`. That is all.
+
+| | |
+|---|---|
+| `--script` | one plain file for `<script src>`, dejabone and shapes together |
+| `--out shapes.json` | only the shapes, for `dejabone({ seed })` |
+| `--login` | opens the browser first, so you can sign in |
+| `--widths 390,768,1440` | the window widths to begin with |
+
+It needs Node 22 and a Chrome, Edge or Chromium that is already on the machine, and installs nothing. A page takes about 15 seconds, and one to three kilobytes. Run it again when your pages change a lot. If you forget, only first visits are out of date: everybody else's browser learns by itself.
+
+Until the package is on npm, run `node dist/cli.js` in this repository instead of `npx dejabone`.
 
 </details>
 
@@ -318,7 +386,7 @@ const bones = dejabone({
   classes: ["my-skeleton"],            // your own placeholders: classes or CSS selectors
   reducedMotion: () => settings.calm,  // default: the system's setting
   variant: () => settings.density,     // what else changes every size, such as a compact view
-  seed: layouts,                       // from memory()
+  seed: shapes,                        // from the command, or from memory()
 });
 
 bones.stop(); // stop
@@ -349,7 +417,9 @@ Colours:
 <summary><b>What does the very first visit look like?</b></summary>
 <br>
 
-Your own placeholder, because there is nothing to remember yet. Or ship a seed, and it looks like a second visit.
+Your own placeholder, unless you [run the command](#install) before you ship. Then it looks like a second visit.
+
+What no tool can do is know how many rows a stranger has. The command draws the page as it was with your test data. When the real data comes, it shows at once, and the next visit is right.
 
 </details>
 
@@ -386,10 +456,26 @@ It uses only things they have. But the tests run in Chromium only, so we cannot 
 </details>
 
 <details>
-<summary><b>And Next.js, Angular, Chakra, shadcn/ui?</b></summary>
+<summary><b>And Next.js, Nuxt, Vuetify, shadcn/ui?</b></summary>
 <br>
 
-Not tested yet. Server-rendered React is tested, which is what Next.js builds on. The class names of Chakra, Mantine, Vuetify, Element Plus, PrimeVue and shadcn/ui are already known to it.
+dejabone reads the finished page, not your code, so it does not matter what drew it. What we test on every change is listed [above](#next-to-other-tools). Next.js itself is not, but server-rendered React is, which it builds on. The class names of the other libraries are known to it.
+
+</details>
+
+<details>
+<summary><b>How much does it store? Can that break my site?</b></summary>
+<br>
+
+64,000 characters at most, which is 128 kB of the 5 MB a browser gives each site. If the storage is full, dejabone empties its own part and goes on without it. It never touches what is not its own.
+
+</details>
+
+<details>
+<summary><b>Can somebody tamper with what is stored?</b></summary>
+<br>
+
+Only a script that already runs on your site can write there, and such a script could do far worse. Still, nothing in the store is trusted. Every value is checked before it is used, no text from it is ever put into your page, and a store that was tampered with draws at worst a wrong grey shape, until the page has loaded. A test tries 18 such attacks on every change.
 
 </details>
 
@@ -398,7 +484,7 @@ Not tested yet. Server-rendered React is tested, which is what Next.js builds on
 <br>
 
 - It may have a placeholder that never goes away, so the page never counts as loaded. Do not list a class like `animate-pulse` if you also use it for a dot that always pulses.
-- It may be inside a shadow root. Those are not seen.
+- Its placeholder may be inside a shadow root. What is in there is drawn, but a placeholder in there is not noticed. Put one outside.
 - dejabone may start too late. Load it before your app draws anything.
 
 </details>
@@ -424,7 +510,7 @@ Only while a part is loading: it uses that box's `::before` and `::after`, and g
 ```sh
 npm install
 npx playwright install chromium
-npm test             # everything, about four minutes
+npm test             # everything, about six minutes
 npm run test:fuzz    # more random steps; FUZZ=7 takes other ones
 ```
 
@@ -439,9 +525,11 @@ Every push to `main` and every pull request runs all of it. A change that makes 
 | `frameworks` | Every framework and library named above |
 | `fuzz` | 5,600 random steps |
 | `speed` | Time, memory and size |
+| `seed` | First visits: the command, and that shapes stand right at every width |
+| `trust` | 18 ways to tamper with the store |
 | `unit` | How a skeleton is chosen, and ten thousand pages |
 
-The website is `docs/`. `node scripts/gifs.mjs` films the GIFs again, and `npm run versus` measures the comparison and draws its pictures. To release, change the version in `package.json` and publish a GitHub release.
+The website is `docs/`. `node scripts/gifs.mjs` films the GIFs again, `npm run versus` measures the comparison and draws its pictures, and `npm run sites` goes through the real websites (half an hour; it needs the internet, so it is not part of the tests). To release, change the version in `package.json` and publish a GitHub release.
 
 ## Licence
 

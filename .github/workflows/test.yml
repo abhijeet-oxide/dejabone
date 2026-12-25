@@ -8,7 +8,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -18,7 +18,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
       # The website serves its own copy of the library.
-      - run: git diff --exit-code docs/dejabone.js docs/dejabone.head.js
+      - run: git diff --exit-code docs/dejabone.js docs/dejabone.head.js docs/core.js
       # The tables and pictures say what docs/versus.json says.
       - run: node scripts/figures.mjs && git diff --exit-code README.md docs
   # The same number of random steps a release was tested with: 4 x 1,400.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>dejabone: skeletons that remember your page</title>
-<meta name="description" content="Loading skeletons that remember your page. Add it once, and every return visit shows a skeleton that matches the real layout.">
+<meta name="description" content="Loading skeletons that remember your page. One line, any framework: every visit shows a skeleton that matches the real layout, and with one command the first one too.">
 <meta name="theme-color" content="#34312e">
 <meta property="og:title" content="dejabone">
 <meta property="og:description" content="Loading skeletons that remember your page.">
@@ -18,11 +18,11 @@
 <header class="band deep">
   <nav>
     <a class="mark" href="#top"><img src="logo.svg" alt="" width="34" height="34">dejabone</a>
-    <a href="#compared">Compared</a><a href="#how">How it works</a><a href="#start">Get started</a><a href="https://github.com/abhijeet-oxide/dejabone">GitHub</a>
+    <a href="#first">First visits</a><a href="#compared">Compared</a><a href="#how">How it works</a><a href="#start">Get started</a><a href="https://github.com/abhijeet-oxide/dejabone">GitHub</a>
   </nav>
   <div class="hero" id="top">
     <h1>Skeletons that remember your page</h1>
-    <p>Most loading skeletons are a guess drawn by hand. dejabone looks at your real page, remembers where everything is, and shows exactly that next time it loads. You add one line, and there is nothing to design.</p>
+    <p>Most loading skeletons are a guess drawn by hand. dejabone looks at your real page, remembers where everything is, and shows exactly that next time it loads. You add one line, in any framework or none, and there is nothing to design.</p>
     <p class="cta"><a class="go" href="#start">Get started</a><a href="https://github.com/abhijeet-oxide/dejabone">See the code</a></p>
   </div>
   <svg class="echo" viewBox="-58 -56 110 106" aria-hidden="true"><defs><path id="bone" d="M-17 -5.5H17A8 8 0 1 1 29 -1.2A8 8 0 0 1 29 1.2A8 8 0 1 1 17 5.5H-17A8 8 0 1 1 -29 1.2A8 8 0 0 1 -29 -1.2A8 8 0 1 1 -17 -5.5Z"/></defs><g transform="translate(0 2) rotate(-28) scale(1.2)"><use href="#bone" y="-24" fill="#443f3b"/><use href="#bone" y="-12.5" fill="#5d5751"/><use href="#bone" y="0" fill="#8a8379"/><use href="#bone" y="13.5" fill="#efebe3"/></g></svg>
@@ -46,6 +46,41 @@
 </section>
 
 <main>
+<section class="band" id="first">
+  <h2>Right on the very first visit</h2>
+  <p class="lead">Somebody who was never here has nothing to remember. So one command opens your pages before you ship and writes their shapes into your app. But windows come in every width, and nobody can capture them all. <b>Drag this one.</b></p>
+  <div class="drag">
+    <div class="tools">
+      <div class="tabs" role="group" aria-label="Page"><button data-page="today" aria-pressed="true">Dashboard</button><button data-page="shop" aria-pressed="false">Shop</button><button data-page="inbox" aria-pressed="false">Inbox</button></div>
+      <div class="tabs" role="group" aria-label="Whose shapes"><button data-tool="dejabone" aria-pressed="true">dejabone</button><button data-tool="boneyard" aria-pressed="false">boneyard</button></div>
+      <p class="now" aria-live="off"><b id="now-dejabone"></b> <span>dejabone</span> <b id="now-boneyard"></b> <span>boneyard</span></p>
+    </div>
+    <div class="stage" id="stage"><div class="pane" id="pane"><iframe title="The example page in a window of the chosen width" id="wide" tabindex="-1"></iframe><svg id="wide-shapes" aria-hidden="true"></svg></div></div>
+    <div class="slide"><label for="width">Window width <output id="width-says" for="width"></output></label><input type="range" id="width" min="320" max="1920" step="1" value="1366">
+      <figure class="curve"><span class="y">100%</span><span class="y low">0%</span><svg id="curve" viewBox="0 0 1000 170" preserveAspectRatio="none" role="img" aria-labelledby="curve-title"></svg><figcaption id="curve-title">Shapes in place at each window width. <i class="k1"></i> dejabone, <span id="mean-dejabone"></span> on average. <i class="k2"></i> boneyard, <span id="mean-boneyard"></span> on average.</figcaption></figure>
+    </div>
+  </div>
+  <p class="note">The page is real and lays itself out again as you drag. The outlines are what each tool's own command captured of it, worked out for this width the way each tool does it.</p>
+  <div class="two turn">
+    <div><h3>How a few captures say it all</h3>
+      <p>Drag slowly and watch one shape. For a while it moves in a straight line, then something turns: a menu folds, a column drops, a word wraps. Between two such turning points, two captures are enough to say exactly where everything is.</p>
+      <p>So the command does not capture blindly. It looks for the turning points: where your stylesheets say there is one, and wherever its own prediction was wrong. It keeps what is needed and throws the rest away.</p></div>
+    <div><svg class="lines" viewBox="0 0 520 220" role="img" aria-label="The left edge of a shape against the width of the window: straight lines that break at two turning points. A capture on each side of a break is enough."><path class="ax" d="M36 12V184H510"/><path class="tp" d="M176 20V184M352 20V184"/><path class="ln" d="M36 150L172 96M180 158L348 78M356 128L506 60"/><g class="dt"><circle cx="36" cy="150" r="6"/><circle cx="172" cy="96" r="6"/><circle cx="180" cy="158" r="6"/><circle cx="348" cy="78" r="6"/><circle cx="356" cy="128" r="6"/><circle cx="506" cy="60" r="6"/></g><text x="510" y="208" text-anchor="end">window width</text><text x="46" y="26">place of a shape</text><text x="184" y="34" class="w">menu folds</text><text x="360" y="34" class="w">column drops</text></svg><p class="note">Dots are captures. Everything on the lines comes free.</p></div>
+  </div>
+</section>
+
+<section class="band sites" id="sites">
+<!-- sites -->
+  <h2>Tried on 241 real websites</h2>
+  <p class="lead">News, shops, banks, universities, documentation and the home pages of the big UI libraries, light and dark. Each dot is one of them. The further right, the more of the page had its shape in place. Point at one, or look one up.</p>
+  <div class="ask-sites"><div class="tabs" role="group" aria-label="Which visit"><button data-visit="common" aria-pressed="true">First visit, common screens</button><button data-visit="any" aria-pressed="false">First visit, odd widths</button><button data-visit="back" aria-pressed="false">Coming back</button></div><label>Find a website <input id="find" list="names" placeholder="react.dev" autocomplete="off"></label><datalist id="names"></datalist></div>
+  <div class="dots" id="dots"></div>
+  <p class="says" id="says" aria-live="polite">&nbsp;</p>
+  <table class="sum"><thead><tr><th>Shapes in place, average of all websites</th><th scope="col">dejabone</th><th scope="col">boneyard</th></tr></thead><tbody><tr><td>First visit, widths most screens have</td><td><b>92%</b></td><td>18%</td></tr><tr><td>First visit, any other width</td><td><b>80%</b></td><td>6%</td></tr><tr><td>Coming back</td><td><b>95%</b></td><td>18%</td></tr><tr><td>First visit, by area instead of edges</td><td><b>89%</b></td><td>68%</td></tr><tr><td>Shapes to ship for a page, typically</td><td>2.3 kB</td><td><b>0.9 kB</b></td></tr></tbody></table>
+  <details><summary>How this was done, and what it does not say</summary><p>We opened 274 websites once. 27 refused an automatic browser, 2 took too long, 4 had next to nothing to see. For a first visit, both tools captured the page at the widths their own commands choose: up to 32 for dejabone, 3 for boneyard. Then we asked what each would draw at 11 widths people really have, ten of which dejabone's command captures itself, and at 15 odd ones no command had captured. In place means both edges and the middle within 8 pixels. That is strict, so the table also counts by area, which forgives more. For coming back, the main part of 225 pages was taken out, a placeholder waited, and it was put back.</p><p>These are pages as they were, with the same content before and after. A page that turns out different is <a href="#compared">another row</a>. The sites that do worst move by themselves: running counters, moving banners, pictures that change on every visit.</p></details>
+<!-- /sites -->
+</section>
+
 <section class="band" id="compared">
   <h2>Next to other tools</h2>
   <p class="lead">One dashboard, loading for a person with a shorter list than the skeletons were made with. This is what each tool showed while it waited.</p>
@@ -63,26 +98,29 @@
 <!-- versus -->
 <thead><tr><th></th><th scope="col">dejabone</th><th scope="col">boneyard</th><th scope="col">react-loading-skeleton</th><th scope="col">MUI</th><th scope="col">Ant Design</th></tr></thead>
 <tbody>
-<tr><td>Shapes in the right place<small>same data as the skeleton was made with</small></td><td class="best">100%</td><td>63%</td><td>15%</td><td>21%</td><td>17%</td></tr>
-<tr><td>Shapes in the right place<small>a person with a shorter list</small></td><td class="best">100%</td><td>39%</td><td>13%</td><td>18%</td><td>17%</td></tr>
+<tr><td>Shapes in the right place<small>first visit, on a laptop, a monitor and a phone</small></td><td class="best">100%</td><td>63%</td><td>15%</td><td>21%</td><td>17%</td></tr>
+<tr><td>Shapes in the right place<small>first visit, in windows nobody captured</small></td><td class="best">98%</td><td>30%</td><td>15%</td><td>24%</td><td>19%</td></tr>
+<tr><td>Shapes in the right place<small>first visit, a person with a shorter list</small></td><td class="best">50%</td><td>39%</td><td>13%</td><td>18%</td><td>17%</td></tr>
+<tr><td>Shapes in the right place<small>every later visit of that person</small></td><td class="best">100%</td><td>39%</td><td>13%</td><td>18%</td><td>17%</td></tr>
 <tr><td>Shapes in the right place<small>the data changed since the last visit</small></td><td class="best">50%</td><td>39%</td><td>13%</td><td>18%</td><td>17%</td></tr>
-<tr><td>Shapes in the right place<small>the very first visit</small></td><td>0%</td><td class="best">63%</td><td>15%</td><td>21%</td><td>17%</td></tr>
-<tr><td>Page height is wrong by<small>a person with a shorter list, on average</small></td><td class="best">0 px</td><td>179 px</td><td>173 px</td><td>152 px</td><td>157 px</td></tr>
-<tr><td>Size<small>compressed, added to a React app</small></td><td>15.6 kB</td><td>6.8 kB</td><td class="best">1.9 kB</td><td>31.2 kB</td><td>50.4 kB</td></tr>
+<tr><td>Page height is wrong by<small>later visits of that person, on average</small></td><td class="best">0 px</td><td>179 px</td><td>173 px</td><td>152 px</td><td>157 px</td></tr>
+<tr><td>Size<small>compressed, added to a React app</small></td><td>16.5 kB</td><td>6.8 kB</td><td class="best">1.9 kB</td><td>31.2 kB</td><td>50.4 kB</td></tr>
+<tr><td>Shapes that ship with the app<small>compressed, for these three pages</small></td><td>6.9 kB</td><td class="best">3.5 kB</td><td>none</td><td>none</td><td>none</td></tr>
+<tr><td>Capturing them before you ship<small>three pages, one command</small></td><td>48 s</td><td class="best">13 s</td><td>none</td><td>none</td><td>none</td></tr>
 <tr><td>Elements in the page for it<small>while it waits</small></td><td class="best">1</td><td>47</td><td>191</td><td>99</td><td>179</td></tr>
-<tr><td>Skeleton is on screen after<small>processor slowed four times</small></td><td class="best">100 ms</td><td class="best">96 ms</td><td>132 ms</td><td>128 ms</td><td>176 ms</td></tr>
-<tr><td>Work on the page's own thread<small>in three seconds of waiting</small></td><td>23 ms</td><td class="best">20 ms</td><td>32 ms</td><td class="best">18 ms</td><td>316 ms</td></tr>
-<tr><td>Work of the whole browser<small>in three seconds of waiting, no graphics card</small></td><td>1,100 ms</td><td>950 ms</td><td>810 ms</td><td class="best">670 ms</td><td>1,660 ms</td></tr>
-<tr><td>What you do for each page</td><td>Nothing</td><td>Wrap it, and run a command after each change</td><td>Draw it by hand</td><td>Draw it by hand</td><td>Draw it by hand</td></tr>
-<tr><td>Works with</td><td>React, Preact, Vue, Svelte, plain HTML</td><td>React, Preact, Vue, Svelte, Angular, React Native</td><td>React</td><td>React</td><td>React</td></tr>
+<tr><td>Skeleton is on screen after<small>processor slowed four times</small></td><td>124 ms</td><td class="best">100 ms</td><td>148 ms</td><td>120 ms</td><td>188 ms</td></tr>
+<tr><td>Work on the page's own thread<small>in three seconds of waiting</small></td><td class="best">18 ms</td><td class="best">18 ms</td><td>27 ms</td><td class="best">16 ms</td><td>290 ms</td></tr>
+<tr><td>Work of the whole browser<small>in three seconds of waiting, no graphics card</small></td><td>930 ms</td><td>860 ms</td><td>730 ms</td><td class="best">600 ms</td><td>1,600 ms</td></tr>
+<tr><td>What you do for each page</td><td>Nothing. One command for all pages, if first visits matter</td><td>Wrap it, and run a command after each change</td><td>Draw it by hand</td><td>Draw it by hand</td><td>Draw it by hand</td></tr>
+<tr><td>Works with</td><td>React, Preact, Vue, Svelte, Angular, Solid, web components, plain HTML</td><td>React, Preact, Vue, Svelte, Angular, React Native</td><td>React</td><td>React</td><td>React</td></tr>
 </tbody>
 <!-- /versus -->
   </table></div>
-  <p class="note">● best, or as good as the best. dejabone's numbers are for a second visit; the first has its own row.</p>
+  <p class="note">● best, or as good as the best. Without its command, dejabone shows your own placeholder on a first visit.</p>
   <div class="two fair">
     <div><h3>Where another tool is the better choice</h3>
-      <p><b>The very first visit.</b> boneyard's shapes come with your app, so they are there from the start. dejabone has nothing to remember yet and shows your own placeholder, unless you ship a seed.</p>
-      <p><b>The smallest download.</b> react-loading-skeleton is a small fraction of the size.</p>
+      <p><b>Every kilobyte counts.</b> boneyard is less than half the size, and its shapes are half as big. It captures them faster too, because it takes three widths. react-loading-skeleton is smaller still.</p>
+      <p><b>One box with a fixed look.</b> Then drawing it by hand, with the library you have, is fine.</p>
       <p><b>React Native.</b> boneyard has it. dejabone is for browsers only.</p></div>
     <div><h3>How this was measured</h3>
       <p>Three pages on two laptops and a phone, in Chromium. Every tool was used as its documentation says. The hand-drawn ones have the page's own cards, grid and number of rows; only the text widths are guessed. With enough patience they can match too, page by page, until the page changes.</p>
@@ -104,7 +142,7 @@
         <li><b>This same address?</b> Its own shapes from last time.</li>
         <li><b>Several, like tabs or steps?</b> The one this same click led to last time.</li>
         <li><b>Only pages like it?</b> The most typical one: lay them all on top of each other, and take the one that overlaps most with the rest.</li>
-        <li><b>Nothing like it yet?</b> Your own placeholder, and it learns.</li>
+        <li><b>Never here before?</b> What you shipped, worked out for this window. If you shipped nothing, your own placeholder, and it learns.</li>
       </ol></div>
     <div><h3>Why can it not break the page?</h3>
       <p>Other tools put grey boxes into your page. dejabone draws one picture, through a stylesheet that is not part of your document. It adds no element, so React finds nothing strange and a click goes to what is really there.</p>
@@ -120,14 +158,18 @@
       <p>Save <a href="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/dejabone.head.js">dejabone.head.js</a> beside your own files, as <code>dejabone.js</code>.</p>
       <h3>2. Load it first, in the head</h3>
       <pre><code>&lt;script src="/dejabone.js"&gt;&lt;/script&gt;</code></pre>
-      <p>That is all. It works with React, Vue, Svelte or plain HTML, because it reads the page and not your code. Being first, it can draw the page while your app's own code is still downloading.</p>
+      <p>That is all. It works with React, Vue, Angular, Svelte, Solid or plain HTML, because it reads the page and not your code. Being first, it can draw the page while your app's own code is still downloading.</p>
+      <h3>3. For first visits, one command</h3>
+      <p>Start your app with test data in it, and name its pages:</p>
+      <pre><code>npx dejabone http://localhost:3000 /orders /settings --script</code></pre>
+      <p>It writes a <code>dejabone.js</code> with the shapes inside. Use that file instead. It needs Node 22 and a Chrome or Edge that is already there. Until the package is on npm, run <code>node dist/cli.js</code> in the repository.</p>
       <h3>Or from your bundle</h3>
       <p>The package is not on npm yet. Build it from the repository, and then import it once, first thing in your app:</p>
       <pre><code>import "dejabone/auto";</code></pre>
     </div>
     <div>
       <h3>Which skeletons it sees</h3>
-      <p>Whatever you already show while loading. Ant Design, MUI and <code>react-loading-skeleton</code> are known.</p>
+      <p>Whatever you already show while loading. Known by name: Ant Design, MUI, Chakra, Mantine, Bootstrap, Vuetify, Element Plus, PrimeVue, shadcn/ui, Ionic, Shoelace, Fluent, Carbon, Radix, <code>react-loading-skeleton</code> and <code>ngx-skeleton-loader</code>.</p>
       <p>No skeletons yet? Put a <code>bone</code> where data will come. It is only seen on the first visit, so rough is fine:</p>
       <pre><code>{data ? &lt;List data={data} /&gt; : &lt;div className="bone" /&gt;}</code></pre>
       <p>Something else? Say what class it has:</p>
@@ -148,7 +190,7 @@ dejabone({ classes: ["my-skeleton"] });</code></pre>
       <tr><td>A new page like one seen before</td><td>The most typical of them: right in kind, not in every width</td></tr>
       <tr><td>One address, several structures</td><td>The one that followed the same click last time</td></tr>
       <tr><td>An error page, once</td><td>Still the full page. A poorer one has to come twice</td></tr>
-      <tr><td>The very first visit</td><td>Your own placeholder, or a seed you ship with your app</td></tr>
+      <tr><td>The very first visit</td><td>The page as your test data drew it, in any window width. Without the command, your own placeholder</td></tr>
     </tbody>
   </table>
 </section>
@@ -158,7 +200,7 @@ dejabone({ classes: ["my-skeleton"] });</code></pre>
   <dl>
     <div><dt>16 kB</dt><dd>of compressed script, and no dependencies</dd></div>
     <div><dt>64,000</dt><dd>characters stored at most. Old pages go by themselves, all of them after 30 days unused</dd></div>
-    <div><dt>25 ms</dt><dd>at most to learn a page on a slowed processor, with 30 rows or with 10,000</dd></div>
+    <div><dt>20 ms</dt><dd>or so to learn a page on a slowed processor, with 30 rows or with 10,000</dd></div>
     <div><dt>0</dt><dd>elements added to your page, so a skeleton can never block a click</dd></div>
   </dl>
 </section>
@@ -187,8 +229,8 @@ forget();     // forget every page</code></pre>
   --dejabone-color: #dde3e8; /* the shapes */
   --dejabone-light: #ffffff; /* the light */
 }</code></pre>
-      <h3>First visits</h3>
-      <p>Open your pages once, copy what <code>memory()</code> returns, and pass it as <code>seed</code>. A first visit is then drawn like a second one.</p>
+      <h3>First visits, from code</h3>
+      <p>With <code>--out shapes.json</code> the command writes only the shapes. Pass them as <code>dejabone({ seed })</code>. <code>--login</code> lets you sign in first.</p>
     </div>
   </div>
 </section>
@@ -199,11 +241,13 @@ forget();     // forget every page</code></pre>
     <div>
       <h3>Does it slow my page down?</h3><p>It works only when something lands on the page, and measures when the browser is idle. While a page waits it takes one short look a second, and nothing else; a test holds it to that.</p>
       <h3>What if somebody blocks storage?</h3><p>Then your own placeholders show, as they do today. The same goes for browsers too old for it, and for servers: importing it there is safe.</p>
+      <h3>Is what is stored safe?</h3><p>It holds shapes and colours, never words. Nothing in it is trusted: every value is checked, none of its text reaches your page, and the worst a tampered store can do is a wrong grey shape until the page has loaded. A test tries 18 such attacks on every change.</p>
+      <h3>Can it fill the storage?</h3><p>No. It takes 128 kB at most, of the 5 MB a browser gives each site. If that is full, it empties its own part and goes on without.</p>
       <h3>Which browsers?</h3><p>It is tested in Chromium. It uses features Firefox and Safari have had since 2024, but they are not part of the tests yet.</p>
     </div>
     <div>
       <h3>My page still jumps a little</h3><p>Load it before your app renders. If it starts when placeholders are already on screen, it leaves that visit alone rather than move them.</p>
-      <h3>One region never gets shapes</h3><p>Something in it probably keeps a visible placeholder for good, so the page never counts as loaded. Placeholders inside a shadow root are not seen either. Do not list a class like <code>animate-pulse</code> if you also use it for a live dot.</p>
+      <h3>One region never gets shapes</h3><p>Something in it probably keeps a visible placeholder for good, so the page never counts as loaded. A placeholder inside a shadow root is not noticed either, though everything else in there is drawn. Do not list a class like <code>animate-pulse</code> if you also use it for a live dot.</p>
       <h3>Does it know my routes?</h3><p>It keeps pages apart by address, including <code>#/routes</code>. Addresses are stored as short hashes.</p>
     </div>
   </div>

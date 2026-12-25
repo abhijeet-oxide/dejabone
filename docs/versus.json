@@ -8,15 +8,17 @@
   "chromium": "159.0.8154.112"
  },
  "bones": 3491,
- "capture": 12501,
+ "capture": 12614,
+ "shapes": 6884,
+ "learn": 48279,
  "tools": {
   "none": {
-   "first": 88,
-   "wait": 0,
+   "first": 80,
+   "wait": 10,
    "busy": 0
   },
   "dejabone": {
-   "size": 15592,
+   "size": 16475,
    "same": {
     "share": 100,
     "off": 0,
@@ -35,15 +37,33 @@
     "shift": 0,
     "added": 1
    },
+   "odd": {
+    "share": 98,
+    "off": 3,
+    "shift": 0,
+    "added": 1
+   },
+   "fresh": {
+    "share": 100,
+    "off": 0,
+    "shift": 0,
+    "added": 1
+   },
+   "freshOther": {
+    "share": 50,
+    "off": 172,
+    "shift": 0,
+    "added": 1
+   },
    "unseen": {
     "share": 0,
     "off": 772,
     "shift": 0,
     "added": 1
    },
-   "first": 100,
-   "wait": 1100,
-   "busy": 23
+   "first": 124,
+   "wait": 930,
+   "busy": 18
   },
   "boneyard": {
    "size": 6809,
@@ -65,9 +85,15 @@
     "shift": 0,
     "added": 47
    },
-   "first": 96,
-   "wait": 950,
-   "busy": 20
+   "odd": {
+    "share": 30,
+    "off": 30,
+    "shift": 0,
+    "added": 47
+   },
+   "first": 100,
+   "wait": 860,
+   "busy": 18
   },
   "react-loading-skeleton": {
    "size": 1850,
@@ -89,9 +115,15 @@
     "shift": 0,
     "added": 191
    },
-   "first": 132,
-   "wait": 810,
-   "busy": 32
+   "odd": {
+    "share": 15,
+    "off": 21,
+    "shift": 0,
+    "added": 191
+   },
+   "first": 148,
+   "wait": 730,
+   "busy": 27
   },
   "mui": {
    "size": 31234,
@@ -113,9 +145,15 @@
     "shift": 0,
     "added": 99
    },
-   "first": 128,
-   "wait": 670,
-   "busy": 18
+   "odd": {
+    "share": 24,
+    "off": 25,
+    "shift": 0,
+    "added": 99
+   },
+   "first": 120,
+   "wait": 600,
+   "busy": 16
   },
   "antd": {
    "size": 50419,
@@ -137,9 +175,15 @@
     "shift": 0,
     "added": 179
    },
-   "first": 176,
-   "wait": 1660,
-   "busy": 316
+   "odd": {
+    "share": 19,
+    "off": 20,
+    "shift": 0,
+    "added": 179
+   },
+   "first": 188,
+   "wait": 1600,
+   "busy": 290
   }
  },
  "shots": {

@@ -25,6 +25,12 @@ const MAX_MISSES = 40;
 /** The most shapes a layout is stored with. */
 const MAX_BONES = 400;
 
+/** What is shown inside an element: for a web component its own tree, with what was put into it where that shows. */
+const inside = (el: Element): Iterable<Node> => {
+  const given = el.tagName === "SLOT" ? (el as HTMLSlotElement).assignedNodes() : [];
+  return given.length ? given : (el.shadowRoot ?? el).childNodes;
+};
+
 interface Look {
   /** measured from here; by default from inside the border of `root`, where shapes are placed */
   from?: { left: number; top: number };
@@ -42,18 +48,21 @@ export function scan(root: Element, depth: number, isPlaceholder: (el: Element) 
   const box = root.getBoundingClientRect();
   const o = from ?? { left: box.left + root.clientLeft, top: box.top + root.clientTop };
   let looks = 0;
+  /** as many as there were when the last text was added: none came since, then */
+  let words = 0;
   const range = doc.createRange();
   const out: Leaf[] = [];
   const add = (kind: number, l: number, t: number, r: number, b: number, radius: number, el: Element, over = 0) => {
     if (r - l < 3 || b - t < (kind === RULE ? 1 : 3)) return;
     const [x, y] = [l - o.left, t - o.top];
-    // Frameworks write one sentence as several texts: where one goes straight on from the last, it is one bar.
-    const last = over ? out[out.length - 1] : undefined;
-    if (last && last.el === el && Math.abs(last.bone[2] - Math.round(y)) <= 1 && Math.abs(last.bone[1] + last.bone[3] - x) <= 2) {
+    // A link or a bold word does not break a line, and frameworks write one sentence as several texts: where one goes straight on from the last, it is one bar. Small print in a line is, too.
+    const last = over && words === out.length ? out[words - 1] : undefined;
+    if (last && Math.abs(last.bone[2] + last.bone[4] / 2 - (y + (b - t) / 2)) <= 2.5 && Math.abs(last.bone[4] - (b - t)) <= 3 && Math.abs(last.bone[1] + last.bone[3] - x) <= 2) {
       last.bone[3] = Math.round(r - o.left) - last.bone[1];
       last.box[2] = Math.ceil(r - o.left + 1);
       return;
     }
+    if (over) words = out.length + 1;
     out.push({ bone: [kind, x, y, r - l, b - t, radius].map(Math.round) as Bone, box: [Math.floor(x - 1), Math.floor(y - over - 1), Math.ceil(r - o.left + 1), Math.ceil(b - o.top + over + 1)], el });
   };
   /** Answers whether `el` is below what is looked at. */
@@ -64,7 +73,7 @@ export function scan(root: Element, depth: number, isPlaceholder: (el: Element) 
     if (css.display !== "contents" && (self || el !== root)) {
       const r = el.getBoundingClientRect();
       if (r.top - o.top > depth) return true;
-      if (!r.width && !r.height && !el.childNodes.length) return;
+      if (!r.width && !r.height && !el.childNodes.length && !el.shadowRoot) return;
       const [l, t, rr, b] = [Math.max(r.left, cl), Math.max(r.top, ct), Math.min(r.right, cr), Math.min(r.bottom, cb)];
       const radius = Math.min(px(css.borderTopLeftRadius) * (css.borderTopLeftRadius.endsWith("%") ? r.width / 100 : 1), 999);
       const tag = el.tagName.toUpperCase();
@@ -76,11 +85,13 @@ export function scan(root: Element, depth: number, isPlaceholder: (el: Element) 
         const [sy = 0, blur = 0, spread = 0] = shadow === "none" ? [] : (/(-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px (-?[\d.]+)px/.exec(shadow) ?? []).slice(2).map(Number);
         const line = shadow !== "none" && !blur && !spread;
         const raised = Boolean(blur);
-        const boxed = raised || Boolean(spread) || !clear(css.backgroundColor) || (px(css.borderTopWidth) > 0 && px(css.borderBottomWidth) > 0 && px(css.borderLeftWidth) > 0);
+        // What cannot be seen is no line, and under a word it is only how a link looks.
+        const edge = (width: string, color: string) => css.display !== "inline" && px(width) > 0 && !clear(color);
+        const boxed = raised || Boolean(spread) || !clear(css.backgroundColor) || (px(css.borderTopWidth) > 0 && px(css.borderBottomWidth) > 0 && px(css.borderLeftWidth) > 0 && !clear(css.borderTopColor));
         if (boxed && r.height <= 48 && r.width <= 360) return void add(BARS, l, t, rr, b, radius || 4, el);
         if (boxed && r.height > 48) add(raised ? RAISED : FLAT, l, t, rr, b, radius, el);
-        if (!boxed && (px(css.borderBottomWidth) > 0 || (line && sy > 0))) add(RULE, l, b - 1, rr, b, 0, el);
-        if (!boxed && (px(css.borderTopWidth) > 0 || (line && sy < 0))) add(RULE, l, t, rr, t + 1, 0, el);
+        if (!boxed && (edge(css.borderBottomWidth, css.borderBottomColor) || (line && sy > 0))) add(RULE, l, b - 1, rr, b, 0, el);
+        if (!boxed && (edge(css.borderTopWidth, css.borderTopColor) || (line && sy < 0))) add(RULE, l, t, rr, t + 1, 0, el);
       }
       if (tag === "TR") {
         if (el.parentElement?.tagName === "THEAD") add(HEAD, l, t, rr, b, 0, el);
@@ -92,7 +103,7 @@ export function scan(root: Element, depth: number, isPlaceholder: (el: Element) 
       if (css.overflowY !== "visible") [ct, cb] = [t, b];
     }
     let missed = 0;
-    for (let n = el.firstChild; n; n = n.nextSibling) {
+    for (const n of inside(el)) {
       if (out.length >= max || looks > MAX_LOOKS) return;
       // A list comes in order, more or less: many in a row out of reach, and so is the rest of ten thousand.
       if (n.nodeType === 1) {
@@ -119,7 +130,7 @@ export function holdsReal(el: Element, isPlaceholder: (el: Element) => boolean):
   let looks = 0;
   const walk = (at: Element): boolean => {
     if (++looks > MAX_LOOKS || SOLID.test(at.tagName.toUpperCase())) return true;
-    for (let n = at.firstChild; n; n = n.nextSibling) {
+    for (const n of inside(at)) {
       if (n.nodeType === 3 ? (n as Text).data.trim() : n.nodeType === 1 && !SKIP.test((n as Element).tagName) && !isPlaceholder(n as Element) && walk(n as Element)) return true;
     }
     return false;
@@ -144,7 +155,9 @@ export function gaps(el: Element): string | undefined {
     // In a flex box, a grid or a box of its own kind nothing is pushed out: then the child stands apart from the edge.
     const edge = side === "Top" ? "top" : "bottom";
     if (Math.abs(next.getBoundingClientRect()[edge] - at.getBoundingClientRect()[edge]) >= 1) return m;
-    return Math.max(m, reach(next, side));
+    // Margins that run into each other: the largest, less the most negative.
+    const inner = reach(next, side);
+    return Math.max(m, inner, 0) + Math.min(m, inner, 0);
   };
   // The children of a flex box or a grid keep their margins to themselves.
   const [t, b] = [reach(el, "Top"), reach(el, "Bottom")];

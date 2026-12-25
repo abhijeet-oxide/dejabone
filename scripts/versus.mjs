@@ -18,7 +18,7 @@ else {
     console.log(tool, JSON.stringify(tools[tool]));
   }
   const packages = ["boneyard-js", "react-loading-skeleton", "@mui/material", "antd", "react"];
-  out = { versions: { ...Object.fromEntries(packages.map((p) => [p, version(p)])), chromium: s.here.browser.version() }, bones: s.bones, capture: Math.round(s.capture), tools };
+  out = { versions: { ...Object.fromEntries(packages.map((p) => [p, version(p)])), chromium: s.here.browser.version() }, bones: s.bones, capture: Math.round(s.capture), shapes: s.shapes, learn: Math.round(s.learn), tools };
 }
 // What each one shows while the dashboard loads for somebody else than the skeleton was made with.
 mkdirSync(new URL("../docs/vs/", import.meta.url), { recursive: true });

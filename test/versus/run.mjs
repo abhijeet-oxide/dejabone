@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
+import { urlKey } from "../../src/core.ts";
 import { open } from "../browser.mjs";
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -13,6 +14,8 @@ const OUT = at("./.out");
 export const PAGES = ["today", "shop", "inbox"];
 export const TOOLS = ["dejabone", "boneyard", "react-loading-skeleton", "mui", "antd"];
 export const SCREENS = [["laptop", 1280, 800], ["wide", 1440, 900], ["phone", 390, 800]];
+/** Windows that no tool here captured anything at. */
+export const ODD = [377, 455, 540, 702, 948, 1093, 1333, 1625].map((w) => [`${w}`, w, 850]);
 const middle = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -54,7 +57,7 @@ export async function setup() {
   const data = await servers(here);
   let n = 0;
   const url = (tool, name, kind = "same", wait = 900) => {
-    const path = `/v/${tool}/${name}-${n++}.html`;
+    const path = `/v/${tool}/${name}.html?${n++}`;
     // The address of a page does not say which data it will hold: that is the point.
     here.serve(path, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/demo.css"><link rel="stylesheet" href="/v/${tool}.css"><div id="app"></div><script>window.PAGE = ${JSON.stringify({ page: name, wait, ...data[name][kind] }).replaceAll("<", "\\u003c")}</script><script type="module" src="/v/${tool}.js"></script>`);
     return here.base + path;
@@ -73,10 +76,17 @@ export async function setup() {
   await promisify(execFile)(process.execPath, [at("../../node_modules/boneyard-js/bin/cli.js"), "build", ...PAGES.map((p) => url("boneyard", p, "same", 0)), "--out", "bones", "--force"], { cwd: OUT });
   const capture = performance.now() - began;
   await Promise.all(["none", ...TOOLS].map(put));
+  // Ours does the same, at the widths it finds out for itself.
+  const learnt = PAGES.map((p) => [p, url("dejabone", p, "same", 400)]);
+  const start = performance.now();
+  await promisify(execFile)(process.execPath, [at("../../dist/cli.js"), ...learnt.map((p) => p[1]), "--out", "seed.json"], { cwd: OUT });
+  const seed = readFileSync(`${OUT}/seed.json`, "utf8");
+  const learn = performance.now() - start;
+  const shapes = gzipSync(seed.trim()).length;
   for (const t of TOOLS) sizes[t] -= sizes.none;
   const bones = sizes.boneyard - (bare - sizes.none);
   if (!readdirSync(`${OUT}/bones`).some((f) => f.endsWith(".json"))) throw new Error("boneyard wrote no shapes");
-  return { here, url, sizes, bones, capture, close: async () => { await here.close(); rmSync(OUT, { recursive: true, force: true }); } };
+  return { here, url, sizes, bones, capture, seed, learnt: Object.fromEntries(learnt.map(([p, u]) => [p, urlKey(new URL(u).pathname, new URL(u).search)])), shapes, learn, close: async () => { await here.close(); rmSync(OUT, { recursive: true, force: true }); } };
 }
 
 /** One tool on one page: the skeleton that is on screen, then the page that comes, compared. */
@@ -89,7 +99,7 @@ export async function fit({ here, url }, tool, name, [, width, height], { kind =
     window.__cls = 0;
     new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true });
   });
-  if (seed) await page.addInitScript((s) => { localStorage["dejabone.v2"] ??= s; }, seed);
+  if (seed) await page.addInitScript((s) => { window.dejabone = { seed: JSON.parse(s) }; }, seed);
   const to = url(tool, name, seen ?? kind);
   if (seen) {
     await page.goto(to);
@@ -178,17 +188,24 @@ export async function cost({ here, url }, tool, name) {
 export async function output(s, tools = TOOLS) {
   const jobs = [];
   const out = {};
-  const run = async (tool, title, opts) => {
+  const run = (tool, title, opts, screens = SCREENS) => {
     const all = [];
     ((out[tool] ??= {})[title] = all);
-    for (const name of PAGES) for (const screen of SCREENS) jobs.push(async () => all.push(await fit(s, tool, name, screen, typeof opts === "function" ? opts(name, screen) : opts)));
+    for (const name of PAGES) for (const screen of screens) jobs.push(async () => all.push(await fit(s, tool, name, screen, opts)));
   };
   for (const tool of tools) {
     const mine = tool === "dejabone";
     run(tool, "same", { kind: "same", ...(mine && { seen: "same" }) });
     run(tool, "other", { kind: "other", ...(mine && { seen: "other" }) });
     run(tool, "changed", { kind: "other", ...(mine && { seen: "same" }) });
-    if (mine) run(tool, "unseen", { kind: "same" });
+    // Nobody was here before: what came with the app is all there is. The other tools have nothing but that, ever.
+    const seed = mine ? s.seed : undefined;
+    run(tool, "odd", { kind: "same", seed }, ODD);
+    if (mine) {
+      run(tool, "fresh", { kind: "same", seed });
+      run(tool, "freshOther", { kind: "other", seed });
+      run(tool, "unseen", { kind: "same" });
+    }
   }
   const work = async () => { for (let j = jobs.shift(); j; j = jobs.shift()) await j(); };
   await Promise.all(Array.from({ length: 6 }, work));

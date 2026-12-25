@@ -3,36 +3,59 @@
 // The website and the comparison with other tools both use it.
 
 /** Every line of text, picture, button and label in the window: what an eye sees as one thing. */
-export function pieces(win) {
+export function pieces(win, root = win.document.querySelector("main")) {
   const out = [];
   const doc = win.document;
-  const put = (r, el) => {
+  const cut = (r, el) => {
     let [x, y, right, bottom] = [r.left, r.top, r.right, r.bottom];
-    // A line that is cut off ends where it is cut.
+    // What is cut off ends where it is cut.
     for (let e = el; e && e !== doc.body; e = e.parentElement) {
-      if (win.getComputedStyle(e).overflowX === "visible") continue;
+      const css = win.getComputedStyle(e);
+      if (css.overflowX === "visible" && css.overflowY === "visible") continue;
       const box = e.getBoundingClientRect();
-      [x, right] = [Math.max(x, box.left), Math.min(right, box.right)];
+      if (css.overflowX !== "visible") [x, right] = [Math.max(x, box.left), Math.min(right, box.right)];
+      if (css.overflowY !== "visible") [y, bottom] = [Math.max(y, box.top), Math.min(bottom, box.bottom)];
     }
-    if (right - x > 3 && bottom - y > 3 && y + 3 < win.innerHeight) out.push({ x, y, w: right - x, h: bottom - y });
+    if (right - x > 3 && bottom - y > 3 && y + 3 < win.innerHeight && bottom > 3 && right > 3 && x + 3 < win.innerWidth) return { x, y, w: right - x, h: bottom - y };
   };
+  const put = (r, el) => {
+    const piece = cut(r, el);
+    if (piece) out.push(piece);
+  };
+  const range = doc.createRange();
   const walk = (el) => {
-    for (const n of el.childNodes) {
+    for (const n of (el.shadowRoot ?? el).childNodes) {
       if (n.nodeType === 1) {
         const css = win.getComputedStyle(n);
-        if (css.display === "none" || css.visibility === "hidden") continue;
-        const filled = css.backgroundColor !== "rgba(0, 0, 0, 0)" && !n.querySelector("*");
-        if (filled || n.matches("svg, img, button")) put(n.getBoundingClientRect(), n.parentElement);
-        else walk(n);
+        if (css.display === "none" || css.visibility === "hidden" || css.opacity === "0" || n.matches("script, style, template, noscript")) continue;
+        const r = n.getBoundingClientRect();
+        const seen = (color) => !/^transparent$|[,/] ?0\)$/.test(color);
+        const filled = seen(css.backgroundColor) || css.boxShadow !== "none" || (["Top", "Left", "Bottom"].every((s) => parseFloat(css[`border${s}Width`]) > 0) && seen(css.borderTopColor));
+        if (n.matches("img, svg, canvas, video")) put(r, n.parentElement);
+        else if (n.matches("button, input, select, textarea") || (filled && r.height <= 48 && r.width <= 360)) {
+          // A button is one thing. Whoever drew only its label has it right too.
+          const piece = cut(r, n.parentElement);
+          range.selectNodeContents(n);
+          const label = piece && n.textContent.trim() && cut(range.getBoundingClientRect(), n);
+          if (piece) out.push(label ? { ...piece, or: label } : piece);
+        } else walk(n);
       } else if (n.nodeType === 3 && n.data.trim()) {
-        const range = doc.createRange();
         range.selectNodeContents(n);
-        for (const r of range.getClientRects()) put(r, el);
+        for (const r of range.getClientRects()) {
+          const piece = cut(r, el);
+          if (piece) out.push({ ...piece, text: true });
+        }
       }
     }
   };
-  walk(doc.querySelector("main"));
-  return out;
+  walk(root);
+  // A link or a bold word does not break a line of text: what goes straight on is one line.
+  return out.reduce((all, p) => {
+    const last = all.at(-1);
+    if (last?.text && p.text && Math.abs(last.x + last.w - p.x) <= 2 && Math.abs(last.y + last.h / 2 - p.y - p.h / 2) <= 3) last.w = p.x + p.w - last.x;
+    else all.push(p);
+    return all;
+  }, []);
 }
 
 const DRAWN = ".sk, [data-boneyard-bone], .react-loading-skeleton, .MuiSkeleton-root, .ant-skeleton-avatar, .ant-skeleton-title, .ant-skeleton-paragraph > li, .ant-skeleton-node, .ant-skeleton-button";
@@ -46,7 +69,7 @@ export function shapes(win) {
   for (const el of doc.querySelectorAll("*")) {
     const css = win.getComputedStyle(el, "::after");
     const url = /^url\("data:image\/svg\+xml,(.*)"\)$/.exec(css.backgroundImage);
-    if (!url) continue;
+    if (!url?.[1].startsWith("%3Csvg")) continue;
     const svg = new DOMParser().parseFromString(decodeURIComponent(url[1]), "image/svg+xml").documentElement;
     const box = css.position === "fixed" ? { left: 0, top: 0 } : el.getBoundingClientRect();
     for (const sub of (svg.querySelector(".bars")?.getAttribute("d") ?? "").split(/z/i)) {
@@ -74,10 +97,11 @@ export const arrived = (real, early, drawn) => {
 const NEAR = 8;
 /** The pieces that had a shape of their own width, where they came to stand: every edge within 8 pixels. */
 export function inPlace(real, drawn) {
-  return real.filter((p) => drawn.some((s) => {
+  const at = (p) => drawn.some((s) => {
     if (Math.abs(p.x - s.x) > NEAR || Math.abs(p.x + p.w - s.x - s.w) > NEAR) return false;
     const middle = p.y + p.h / 2;
     // Tools differ in how tall they draw a line, and some draw several lines as one block. Both count.
     return Math.abs(middle - s.y - s.h / 2) <= NEAR || (p.h < 40 && s.h > 1.6 * p.h && middle > s.y && middle < s.y + s.h);
-  }));
+  });
+  return real.filter((p) => at(p) || (p.or && at(p.or)));
 }

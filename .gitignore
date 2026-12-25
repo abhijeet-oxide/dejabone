@@ -2,3 +2,4 @@ node_modules/
 dist/
 *.tgz
 test/versus/.out/
+test/sites/.out/

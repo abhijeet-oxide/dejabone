@@ -8,6 +8,8 @@ const MAX_DAYS = 30;
 const MAX_ALIKE = 6;
 /** A stored width further from the real one than this is another layout. */
 const MAX_WIDTH_DRIFT = 0.15;
+/** Two widths a visitor happened to have, further apart than this, have too many turning points between them. What was shipped was checked in between. */
+const MAX_REACH = 0.35;
 
 export const [BARS, FLAT, RAISED, RULE, HEAD] = [0, 1, 2, 3, 4];
 /** kind (bar, flat or raised surface, hairline, table head), place, size, radius; and, never stored, which coat of its layout it wears */
@@ -23,6 +25,8 @@ export interface Layout {
   /** text size, which changes every measurement */
   e: string;
   w: number;
+  /** how wide the window was, for what came with the app. A page turns at a width of the window, and a scrollbar takes some of that from the container */
+  v?: number;
   /** 0 when the container's height did not come from its content */
   h: number;
   /** how tall the content was: the same again means nothing moved; for a card, how wide the window was */
@@ -74,6 +78,27 @@ export function unpack(text: string): Bone[] {
     return [...last] as Bone;
   });
 }
+
+/** What the command writes: a layout, or what is new in it since the one before (`d`: how far each shape moved). */
+export type Shipped = Partial<Layout> & { d?: string };
+
+/** Reads what the command wrote. Shapes are worked out when they are asked for: an app may ship hundreds of pages, and shows one. */
+export function expand(seed: Shipped[]): Layout[] {
+  let base = {};
+  let shapes = () => "";
+  return seed.map(({ b = "", d, ...said }) => {
+    base = said.k ? said : { ...base, ...said };
+    const from = shapes;
+    let known: string | undefined;
+    const mine = () => (known ??= d === undefined ? b : moved(from(), d));
+    shapes = mine;
+    return { ...base, get b() { return mine(); } } as Layout;
+  });
+}
+const moved = (from: string, by: string) => {
+  const far = unpack(by);
+  return pack(unpack(from).map((b, i) => b.map((n, j) => n! + (far[i]?.[j] ?? 0)) as Bone));
+};
 
 export function urlKey(pathname: string, search: string): string {
   const path = pathname.split("/").filter(Boolean).map(hash).join(".");
@@ -161,11 +186,17 @@ export interface Wait {
   s: () => string;
   e: string;
   w: number;
+  /** the window's width */
+  v?: number;
   /** what led here: what was clicked, "~", and what was shown before */
   x: string;
 }
 
 const drift = (l: Layout, w: number) => Math.abs(l.w - w);
+/** Shapes this near to each other say too little about how fast they move. */
+const APART = 8;
+/** Shapes that came with the app belong to no day. What this browser has seen itself is worth more, unless it was seen at another width. */
+const SHIPPED = 3;
 /** How badly what led to a layout fits what led here, 0 to 3; a half more where it was seen only once so. */
 function misfit(l: Layout, x: string): number {
   const [click, shown] = x.split("~");
@@ -182,14 +213,14 @@ function misfit(l: Layout, x: string): number {
  * bar or two, the most typical page this container has held.
  */
 export function best(all: Layout[], wait: Wait): Layout | undefined {
-  const { k, u, e, w, x } = wait;
+  const { k, u, e, w, v, x } = wait;
   let sig: string | undefined;
   let score = Number.POSITIVE_INFINITY;
   let found: Layout[] = [];
   for (const l of all) {
     if (l.k !== k || l.e !== e || l.p !== undefined) continue;
-    const d = drift(l, w);
-    if (d > 1 && d / w > MAX_WIDTH_DRIFT) continue;
+    const d = l.v && v ? Math.abs(l.v - v) : drift(l, w);
+    if (l.t && d > MAX_WIDTH_DRIFT * w) continue;
     let far = distance(l.u, u);
     if (far > 0) sig ??= wait.s();
     if (far > 1) {
@@ -200,11 +231,55 @@ export function best(all: Layout[], wait: Wait): Layout | undefined {
       }
     }
     // Closest address, then what led here, then the same number of bars, then the closest width.
-    const n = far * 10_000 + (far > 1 ? 0 : misfit(l, x) * 1_000 + (l.s === (sig ??= wait.s()) ? 0 : 250)) + (d > 1 ? 1 + d / 10 : 0);
+    const n = far * 10_000 + (far > 1 ? 0 : misfit(l, x) * 1_000 + (l.s === (sig ??= wait.s()) ? 0 : 250)) + (d > 1 ? 1 : 0) + d / 10 + (l.t ? 0 : SHIPPED);
     if (n < score) [score, found] = [n, []];
     if (n === score) found.push(l);
   }
-  return score > 20_000 - 1 ? typical(found) : found[0];
+  const l = score > 20_000 - 1 ? typical(found) : found[0];
+  const fits = l && blend(all, l, w, x, v);
+  return fits && drift(fits, w) <= MAX_WIDTH_DRIFT * w ? fits : undefined;
+}
+
+/**
+ * A layout for a width nobody has seen. Between two turning points of a page
+ * everything on it moves in a straight line: a sidebar keeps its width, a
+ * column takes what is left. So two layouts, one on each side, say where each
+ * shape is in between. Where a line of text wrapped or a card came on the way,
+ * what is on both sides still moves so; the rest stays as the nearer one has it.
+ */
+export function blend(all: Layout[], l: Layout, w: number, x: string, v?: number): Layout {
+  if (drift(l, w) <= 1) return l;
+  const shipped = l.v && v;
+  const here = shipped ? v : w;
+  const wide = (c: Layout) => (shipped ? c.v! : c.w);
+  const others = all.filter((c) => c !== l && c.k === l.k && c.u === l.u && c.e === l.e && c.p === l.p && c.a === l.a && c.q === l.q && !c.t === !l.t && misfit(c, x) === misfit(l, x))
+    .sort((a, b) => Math.abs(wide(a) - here) - Math.abs(wide(b) - here));
+  let o = others.find((c) => (wide(c) - here) * (here - wide(l)) > 0);
+  // Something turned between those two, or only a scrollbar is between this window and the one that was captured: what is on the same side says how the shapes give way.
+  if (shipped && !(o && even(l, o))) o = others.find((c) => drift(l, c.w) >= APART && even(l, c)) ?? o;
+  // Nothing on a page moves faster than the edge of its window.
+  const far = o ? drift(o, l.w) : 0;
+  if (!o || (l.t && far > MAX_REACH * w)) return l;
+  const t = (w - l.w) / (o.w - l.w);
+  const mix = (a: number, b: number) => a + (b - a) * t;
+  const [from, to] = [unpack(l.b), unpack(o.b)];
+  const steady = even(l, o);
+  const pairs = steady ? from.map((a, i) => [a, to[i]] as const) : align(from, to, like(far));
+  const bones: Bone[] = [];
+  for (const [a, b] of pairs) if (a) bones.push(b ? (a.map((n, i) => (i === 1 || i === 3 || (steady && i < 5) ? Math.round(mix(n!, b[i]!)) : n)) as Bone) : a);
+  const m = l.m !== undefined && steady ? mix(l.m, o.m!) : l.m;
+  return { ...l, w, b: pack(bones), h: steady && l.h && o.h ? mix(l.h, o.h) : l.h, m };
+}
+
+/** How alike two shapes are, in windows this far apart; 0 for not the same thing. */
+const like = (far: number) => (a: Bone, b: Bone) => {
+  const [dx, dw] = [Math.abs(a[1] - b[1]), Math.abs(a[3] - b[3])];
+  return a[0] === b[0] && Math.abs(a[4] - b[4]) <= (a[0] === BARS ? 1 : far) && dx <= far + 1 && dw <= far + 1 ? 1 + 1 / (1 + dx + dw) : 0;
+};
+/** Whether nothing turned between them: the same shapes, each moved a little. */
+function even(l: Layout, o: Layout): boolean {
+  const [a, b] = [unpack(l.b), unpack(o.b)];
+  return a.length === b.length && a.every((x, i) => like(drift(o, l.w))(x, b[i]!));
 }
 
 /** Two layouts of one container on one page, at one width. */
@@ -272,9 +347,18 @@ export function trim(all: Layout[], today: number, max = MAX_CHARS): Layout[] {
   return out;
 }
 
+/**
+ * Whether it can have been written by this library. Any script on the same
+ * origin can write to the store, so nothing in it is trusted: `g` is the one
+ * text that reaches a stylesheet, colours are escaped into a picture, every
+ * other text is only ever compared, and no number can blow up the page.
+ */
 export function valid(l: unknown): l is Layout {
   const x = l as Layout;
-  return Boolean(x) && [x.k, x.u, x.s, x.e, x.b, x.z].every((v) => typeof v === "string") && [x.w, x.h, x.c, x.t].every(Number.isFinite);
+  const text = (v: unknown) => typeof v === "string";
+  const size = (v: unknown) => typeof v === "number" && v >= 0 && v < 1e6;
+  return Boolean(x) && [x.k, x.u, x.s, x.e, x.b, x.z].every(text) && [x.x, x.f, x.p, x.a, x.q].every((v) => v === undefined || text(v))
+    && [x.w, x.h, x.c, x.t, Math.abs(x.m ?? 0)].every(size) && x.w > 0 && (x.g === undefined || /^-?[\d.]+px -?[\d.]+px$/.test(x.g));
 }
 
 // ----------------------------------------------------- one drawing to another

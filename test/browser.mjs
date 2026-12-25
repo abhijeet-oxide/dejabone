@@ -3,16 +3,16 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { chromium } from "playwright";
 
-const TYPES = { html: "text/html", js: "text/javascript", css: "text/css", svg: "image/svg+xml", gif: "image/gif" };
+const TYPES = { html: "text/html", js: "text/javascript", css: "text/css", svg: "image/svg+xml", gif: "image/gif", json: "application/json" };
 const pages = new Map();
 
 export async function open(launch = {}) {
   const asked = [];
   const server = createServer(async (req, res) => {
-    const path = new URL(req.url, "http://x").pathname;
+    const { pathname: path, search } = new URL(req.url, "http://x");
     asked.push(path);
     try {
-      const body = pages.get(path) ?? (await readFile(new URL(`../docs${path}`, import.meta.url)));
+      const body = pages.get(path + search) ?? pages.get(path) ?? (await readFile(new URL(`../docs${path}`, import.meta.url)));
       res.writeHead(200, { "content-type": TYPES[path.split(".").pop()] ?? "text/html", ...(path === "/dejabone.head.js" && { "cache-control": "public, max-age=31536000, immutable" }) }).end(body);
     } catch {
       res.writeHead(404).end();
@@ -135,8 +135,12 @@ export const real = () => {
     if (r - l >= 3 && b - t >= 3) out.push({ x: l, y: t, w: r - l, h: b - t });
   };
   const range = document.createRange();
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+  // The trees of web components too.
+  const nodes = [];
+  const gather = (at) => { for (const n of at.childNodes) { nodes.push(n); if (n.shadowRoot) gather(n.shadowRoot); gather(n); } };
+  gather(document.body);
+  for (const n of nodes) {
+    if (n.nodeType !== 1 && (n.nodeType !== 3 || !n.parentElement)) continue;
     if (n.nodeType === 1) {
       const box = n.getBoundingClientRect();
       put(n.parentElement, box.left, box.top, box.width, box.height);

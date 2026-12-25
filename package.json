@@ -1,7 +1,7 @@
 {
   "name": "dejabone",
   "version": "0.2.0",
-  "description": "Loading skeletons that remember your page. Add one line, and every return visit shows a skeleton that matches the real layout.",
+  "description": "Loading skeletons that remember your page. One line, any framework: every visit shows a skeleton that matches the real layout, and with one command the first one too.",
   "keywords": [
     "skeleton",
     "skeleton-loader",
@@ -14,7 +14,12 @@
     "web-performance",
     "react",
     "vue",
-    "svelte"
+    "svelte",
+    "angular",
+    "solid",
+    "web-components",
+    "antd",
+    "mui"
   ],
   "license": "MIT",
   "author": "abhijeet-oxide",
@@ -56,27 +61,42 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run typecheck && npm run build && npm run test:page && npm run test:versus && npm run test:speed",
     "prepublishOnly": "npm test",
-    "test:page": "node --test --test-concurrency=3 test/unit.test.mjs test/accuracy.test.mjs test/compare.test.mjs test/robust.test.mjs test/frameworks.test.mjs test/fuzz.test.mjs",
+    "test:page": "node --test --test-concurrency=3 test/unit.test.mjs test/accuracy.test.mjs test/compare.test.mjs test/robust.test.mjs test/frameworks.test.mjs test/fuzz.test.mjs test/trust.test.mjs test/seed.test.mjs",
     "test:fuzz": "ROUNDS=14 node --test test/fuzz.test.mjs",
     "test:speed": "node --test test/speed.test.mjs",
     "test:versus": "node --test test/versus.test.mjs",
-    "versus": "npm run build && node scripts/versus.mjs && node scripts/figures.mjs"
+    "versus": "npm run build && node scripts/versus.mjs && node scripts/widths.mjs && node scripts/figures.mjs",
+    "sites": "npm run build && node test/sites/run.mjs && node scripts/sites.mjs && node scripts/figures.mjs"
   },
   "devDependencies": {
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@chakra-ui/react": "^3.38.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@mantine/core": "^9.9.2",
+    "@mantine/hooks": "^9.9.2",
     "@mui/material": "^9.6.0",
     "antd": "^6.7.5",
     "boneyard-js": "^1.10.0",
+    "bootstrap": "^5.3.9",
     "esbuild": "^0.28.2",
+    "ngx-skeleton-loader": "^14.1.0",
     "playwright": "1.63.0",
     "preact": "^11.3.0",
     "react": "^19.3.1",
-    "react-content-loader": "^7.1.2",
     "react-dom": "^19.3.1",
     "react-loading-skeleton": "^3.5.0",
+    "rxjs": "^7.8.2",
+    "solid-js": "^1.9.21",
     "svelte": "^5.63.0",
+    "terser": "^5.51.4",
     "typescript": "^5.9.0",
     "vue": "^3.5.48"
+  },
+  "bin": {
+    "dejabone": "./dist/cli.js"
   }
 }

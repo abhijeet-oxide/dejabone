@@ -1,7 +1,7 @@
 // What could go wrong on a page nobody here has seen: stuck, in the way, wrong, or not there.
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
-import { drawn, open, own } from "./browser.mjs";
+import { drawn, open, own, real } from "./browser.mjs";
 
 const [here, bars] = await Promise.all([open(), open({ ignoreDefaultArgs: ["--hide-scrollbars"] })]);
 after(() => Promise.all([here.close(), bars.close()]));
@@ -136,8 +136,66 @@ describe("robust", { concurrency: 4 }, () => {
     await v.close();
   });
 
+  it("a search field with round ends is a pill, not an ellipse", async () => {
+    const v = await own(here, "pill", `m.innerHTML = ${JSON.stringify(B)}; await wait(W()); m.innerHTML = '<div style="width:600px;height:64px;border-radius:9999px;background:#dde;padding:20px 40px">Search</div>'`);
+    await v.go();
+    await v.learnt();
+    await v.go(900);
+    await v.page.waitForTimeout(500);
+    const corners = await v.page.evaluate(() => [...decodeURIComponent([...document.querySelectorAll("*")].map((e) => getComputedStyle(e, "::after").backgroundImage).find((i) => i.startsWith("url("))).matchAll(/ height="(\d+)" rx="(\d+)"/g)].map((m) => m.slice(1).map(Number)));
+    assert.ok(corners.length > 0 && corners.every(([h, r]) => r <= h / 2), JSON.stringify(corners));
+    await v.close();
+  });
+
+  it("one line of text is one shape, whatever its words look like, and what cannot be seen has none", async () => {
+    const v = await own(here, "one-line", `m.innerHTML = ${JSON.stringify(B)}; await wait(W()); m.innerHTML = '<p>Read <a href=# style="border-bottom:1px solid">the notes</a>, <b>the list</b> and <small>the rest</small> of it</p><div style="border:2px solid transparent;width:300px;height:40px">Plain</div><p style="border-bottom:1px solid transparent">End</p>'`);
+    await v.go();
+    await v.learnt();
+    await v.go(900);
+    await v.page.waitForTimeout(500);
+    assert.equal((await drawn(v.page)).length, 3);
+    await v.close();
+  });
+
+  it("what is pulled up out of its container is drawn where it will be", async () => {
+    const v = await own(here, "pulled", `m.innerHTML = ${JSON.stringify(B)}; await wait(W()); m.innerHTML = '<section style="margin:-40px 0 24px"><h1>Under the header</h1><p>And some words</p></section><p>More of them</p>'`, { body: "<header style=height:90px>Header</header><main id=m></main><footer>End</footer>" });
+    await v.go();
+    await v.learnt();
+    await v.go(900);
+    await v.page.waitForTimeout(500);
+    const shapes = await drawn(v.page);
+    const end = await v.page.evaluate(() => document.querySelector("footer").offsetTop);
+    await v.page.waitForSelector("section");
+    await v.page.waitForTimeout(600);
+    const boxes = await v.page.evaluate(real);
+    assert.ok(shapes.length >= 3);
+    assert.deepEqual(shapes.filter((s) => !boxes.some((b) => ["x", "y", "w", "h"].every((k) => Math.abs(b[k] - s[k]) <= 1.01))), []);
+    assert.equal(end, await v.page.evaluate(() => document.querySelector("footer").offsetTop));
+    await v.close();
+  });
+
+  for (const [name, head] of [
+    ["with padding and a border outside its height", "<style>#m{padding:15px 0 20px;border-top:4px solid #ccc}</style>"],
+    ["in a column that squeezes what is empty", "<style>html,body{height:100%;margin:0}body{display:flex;flex-direction:column}#m{flex:1 1 auto}</style>"],
+    ["with a height it may not pass", "<style>#m{max-height:3000px;padding:10px;box-sizing:border-box}</style>"],
+  ]) {
+    it(`a container ${name} is held at the height it will have`, async () => {
+      const v = await own(here, `held-${name.length}`, `m.innerHTML = ${JSON.stringify(B)}; await wait(W()); m.innerHTML = '<div class=c><b>Name</b> some words here</div>'.repeat(30)`, { head });
+      await v.go();
+      await v.learnt();
+      await v.go(900);
+      await v.page.waitForTimeout(500);
+      assert.ok((await drawn(v.page)).length > 5);
+      const waiting = await v.page.evaluate(() => m.getBoundingClientRect().height);
+      await v.page.waitForSelector(".c");
+      await v.page.waitForTimeout(600);
+      assert.ok(Math.abs(waiting - await v.page.evaluate(() => m.getBoundingClientRect().height)) < 1, `${waiting} px`);
+      await v.close();
+    });
+  }
+
   it("put back to where one was reading, the rows go on there", async () => {
-    const v = await own(here, "scrolled", `m.innerHTML = ${JSON.stringify(B)}; await wait(W()); m.innerHTML = '<div class=c><b>Name</b> some words here</div>'.repeat(400)`);
+    const v = await own(here, "scrolled", `m.innerHTML = ${JSON.stringify(B)}; await wait(W()); m.innerHTML = '<div class=c><b style=margin-right:40px>Name</b> some words here</div>'.repeat(400)`);
     await v.go();
     await v.learnt();
     await v.go(2_000);

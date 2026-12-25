@@ -1,0 +1,1701 @@
+{
+ "tried": 274,
+ "measured": 241,
+ "left": {
+  "refused": 27,
+  "slow": 2,
+  "empty": 4
+ },
+ "returned": 225,
+ "mean": {
+  "back": 95,
+  "common": [92, 18],
+  "any": [80, 6]
+ },
+ "pooled": {
+  "common": [92, 17],
+  "any": [80, 6]
+ },
+ "area": {
+  "common": [89, 68],
+  "any": [87, 65]
+ },
+ "bytes": [2329, 888],
+ "better": {
+  "common": 241,
+  "any": 241
+ },
+ "sites": [
+  {
+   "url": "news.ycombinator.com",
+   "common": [92.2, 14.2],
+   "any": [90, 5.7],
+   "bytes": [3123, 1690]
+  },
+  {
+   "url": "lobste.rs",
+   "back": 100,
+   "common": [98, 14.4],
+   "any": [99.5, 4.4],
+   "bytes": [3041, 3980]
+  },
+  {
+   "url": "en.wikipedia.org/wiki/Main_Page",
+   "back": 100,
+   "common": [99.2, 16.1],
+   "any": [82.3, 5.4],
+   "bytes": [4373, 1241]
+  },
+  {
+   "url": "ar.wikipedia.org/wiki",
+   "back": 100,
+   "common": [98.6, 8.9],
+   "any": [71.3, 2.2],
+   "bytes": [7758, 1585]
+  },
+  {
+   "url": "ja.wikipedia.org/wiki",
+   "back": 100,
+   "common": [96.8, 13.7],
+   "any": [86.3, 3.3],
+   "bytes": [3547, 1170]
+  },
+  {
+   "url": "wikidata.org/wiki/Wikidata:Main_Page",
+   "back": 100,
+   "common": [97.6, 17.8],
+   "any": [83.2, 4.5],
+   "bytes": [3564, 999]
+  },
+  {
+   "url": "commons.wikimedia.org/wiki/Main_Page",
+   "back": 100,
+   "common": [98.4, 15.8],
+   "any": [85.9, 3.6],
+   "bytes": [2293, 1039]
+  },
+  {
+   "url": "bbc.com",
+   "back": 100,
+   "common": [95.2, 14.5],
+   "any": [71.9, 4.8],
+   "bytes": [2464, 781]
+  },
+  {
+   "url": "bbc.com/news",
+   "back": 100,
+   "common": [95.9, 15],
+   "any": [78.1, 5.2],
+   "bytes": [3038, 890]
+  },
+  {
+   "url": "theguardian.com/international",
+   "back": 100,
+   "common": [98.6, 11.6],
+   "any": [88.8, 2.6],
+   "bytes": [3500, 1523]
+  },
+  {
+   "url": "npr.org",
+   "back": 100,
+   "common": [86.3, 16.7],
+   "any": [58.1, 6.3],
+   "bytes": [3651, 1033]
+  },
+  {
+   "url": "aljazeera.com",
+   "back": 98.3,
+   "common": [83.8, 18.4],
+   "any": [64.5, 6.4],
+   "bytes": [3359, 1197]
+  },
+  {
+   "url": "dw.com/en/top-stories/s-9097",
+   "back": 100,
+   "common": [63.5, 6.2],
+   "any": [38.8, 2.3],
+   "bytes": [6639, 1331]
+  },
+  {
+   "url": "france24.com/en",
+   "back": 100,
+   "common": [98.4, 30.7],
+   "any": [91.9, 20],
+   "bytes": [1946, 934]
+  },
+  {
+   "url": "theverge.com",
+   "back": 89.8,
+   "common": [83.1, 14.5],
+   "any": [68.1, 6.8],
+   "bytes": [3055, 744]
+  },
+  {
+   "url": "arstechnica.com",
+   "back": 100,
+   "common": [97, 17.4],
+   "any": [83.1, 5],
+   "bytes": [2323, 908]
+  },
+  {
+   "url": "techcrunch.com",
+   "back": 100,
+   "common": [95, 17.1],
+   "any": [78.5, 6.6],
+   "bytes": [1860, 579]
+  },
+  {
+   "url": "wired.com",
+   "back": 100,
+   "common": [98, 15.7],
+   "any": [58.6, 7.8],
+   "bytes": [2678, 647]
+  },
+  {
+   "url": "nasa.gov",
+   "back": 100,
+   "common": [56, 7.1],
+   "any": [42, 2.1],
+   "bytes": [2540, 667]
+  },
+  {
+   "url": "esa.int",
+   "back": 71.4,
+   "common": [90.4, 31.4],
+   "any": [81.6, 14],
+   "bytes": [1888, 905]
+  },
+  {
+   "url": "home.cern",
+   "back": 100,
+   "common": [63.9, 14.5],
+   "any": [61, 3.2],
+   "bytes": [2884, 719]
+  },
+  {
+   "url": "who.int",
+   "back": 100,
+   "common": [98.6, 26.1],
+   "any": [87.6, 6.5],
+   "bytes": [1788, 520]
+  },
+  {
+   "url": "europa.eu/european-union/index_en",
+   "back": 100,
+   "common": [74.6, 29.8],
+   "any": [62.1, 8.3],
+   "bytes": [2717, 701]
+  },
+  {
+   "url": "gov.uk",
+   "back": 100,
+   "common": [100, 13.8],
+   "any": [84.5, 4.1],
+   "bytes": [2069, 495]
+  },
+  {
+   "url": "usa.gov",
+   "back": 100,
+   "common": [96.1, 19.7],
+   "any": [81.6, 8.1],
+   "bytes": [2639, 766]
+  },
+  {
+   "url": "weather.gov",
+   "back": 100,
+   "common": [99.3, 19.9],
+   "any": [99.1, 5.1],
+   "bytes": [675, 1513]
+  },
+  {
+   "url": "nps.gov/index.htm",
+   "back": 100,
+   "common": [99.5, 24.6],
+   "any": [85.8, 9.8],
+   "bytes": [1466, 601]
+  },
+  {
+   "url": "loc.gov",
+   "back": 100,
+   "common": [93.1, 22.6],
+   "any": [62.1, 8.5],
+   "bytes": [3611, 1369]
+  },
+  {
+   "url": "rijksmuseum.nl/en",
+   "back": 100,
+   "common": [97.4, 29.4],
+   "any": [82.6, 14.4],
+   "bytes": [2228, 517]
+  },
+  {
+   "url": "harvard.edu",
+   "back": 60,
+   "common": [94.1, 17],
+   "any": [73.7, 11.2],
+   "bytes": [1909, 382]
+  },
+  {
+   "url": "mit.edu",
+   "back": 100,
+   "common": [94.4, 27.2],
+   "any": [63.4, 9.9],
+   "bytes": [2444, 703]
+  },
+  {
+   "url": "stanford.edu",
+   "back": 100,
+   "common": [95.2, 11],
+   "any": [75.3, 3.8],
+   "bytes": [1867, 506]
+  },
+  {
+   "url": "cam.ac.uk",
+   "back": 100,
+   "common": [92.9, 15],
+   "any": [76.1, 4.1],
+   "bytes": [2323, 528]
+  },
+  {
+   "url": "ethz.ch/en.html",
+   "back": 100,
+   "common": [52.8, 22.9],
+   "any": [36.7, 6],
+   "bytes": [1385, 714]
+  },
+  {
+   "url": "coursera.org",
+   "back": 100,
+   "common": [99.2, 23.5],
+   "any": [96.1, 8.6],
+   "bytes": [3829, 2019]
+  },
+  {
+   "url": "khanacademy.org",
+   "back": 100,
+   "common": [100, 47.3],
+   "any": [100, 26.7],
+   "bytes": [193, 177]
+  },
+  {
+   "url": "edx.org",
+   "back": 100,
+   "common": [72.5, 14],
+   "any": [56.8, 5.4],
+   "bytes": [1495, 2481]
+  },
+  {
+   "url": "ocw.mit.edu",
+   "back": 100,
+   "common": [98.2, 24.6],
+   "any": [87.6, 12],
+   "bytes": [2188, 867]
+  },
+  {
+   "url": "gutenberg.org",
+   "back": 95.6,
+   "common": [96.2, 16.5],
+   "any": [77, 4.3],
+   "bytes": [4263, 905]
+  },
+  {
+   "url": "openlibrary.org",
+   "back": 100,
+   "common": [98.8, 28.4],
+   "any": [97.6, 7],
+   "bytes": [3369, 1909]
+  },
+  {
+   "url": "archive.org",
+   "common": [94.3, 0.5],
+   "any": [93.4, 0.4],
+   "bytes": [3571, 52]
+  },
+  {
+   "url": "arxiv.org",
+   "back": 100,
+   "common": [92.9, 8.5],
+   "any": [58.4, 2.5],
+   "bytes": [4293, 788]
+  },
+  {
+   "url": "stripe.com",
+   "back": 76.9,
+   "common": [78.6, 12.1],
+   "any": [74.9, 5.8],
+   "bytes": [2894, 1276]
+  },
+  {
+   "url": "stripe.com/pricing",
+   "back": 100,
+   "common": [91.9, 17.2],
+   "any": [87.4, 5.6],
+   "bytes": [3429, 885]
+  },
+  {
+   "url": "docs.stripe.com",
+   "back": 64.1,
+   "common": [72.7, 14.7],
+   "any": [67.4, 4.4],
+   "bytes": [3517, 1075]
+  },
+  {
+   "url": "vercel.com",
+   "back": 96.2,
+   "common": [99.1, 30.6],
+   "any": [89.9, 11.7],
+   "bytes": [1028, 814]
+  },
+  {
+   "url": "netlify.com",
+   "back": 100,
+   "common": [76.7, 19.5],
+   "any": [49.4, 7.7],
+   "bytes": [3976, 1072]
+  },
+  {
+   "url": "cloudflare.com",
+   "back": 75,
+   "common": [77.2, 21.5],
+   "any": [64.1, 9.3],
+   "bytes": [2026, 1226]
+  },
+  {
+   "url": "digitalocean.com",
+   "back": 100,
+   "common": [98.6, 18.7],
+   "any": [85.9, 4.6],
+   "bytes": [1923, 1123]
+  },
+  {
+   "url": "heroku.com",
+   "back": 100,
+   "common": [96.9, 10.3],
+   "any": [76.9, 4.6],
+   "bytes": [2479, 687]
+  },
+  {
+   "url": "fly.io",
+   "back": 100,
+   "common": [94.5, 13.5],
+   "any": [74.7, 6.9],
+   "bytes": [1281, 352]
+  },
+  {
+   "url": "render.com",
+   "back": 86.7,
+   "common": [87.8, 7.6],
+   "any": [55.5, 3.1],
+   "bytes": [7266, 2548]
+  },
+  {
+   "url": "supabase.com",
+   "back": 73.3,
+   "common": [89, 16.6],
+   "any": [84.9, 4.3],
+   "bytes": [1628, 807]
+  },
+  {
+   "url": "firebase.google.com",
+   "back": 100,
+   "common": [96.2, 9.2],
+   "any": [71.6, 3.7],
+   "bytes": [2819, 716]
+  },
+  {
+   "url": "mongodb.com",
+   "back": 90.9,
+   "common": [95.3, 24.9],
+   "any": [74.4, 10],
+   "bytes": [2638, 830]
+  },
+  {
+   "url": "postgresql.org",
+   "back": 100,
+   "common": [95.2, 9.3],
+   "any": [91.1, 4.3],
+   "bytes": [1778, 504]
+  },
+  {
+   "url": "sqlite.org/index.html",
+   "back": 100,
+   "common": [99.5, 4.7],
+   "any": [83.1, 1.3],
+   "bytes": [1775, 779]
+  },
+  {
+   "url": "redis.io",
+   "back": 66.7,
+   "common": [98, 29],
+   "any": [94.9, 10],
+   "bytes": [1918, 1196]
+  },
+  {
+   "url": "elastic.co",
+   "back": 100,
+   "common": [82.7, 18.9],
+   "any": [68.7, 7.8],
+   "bytes": [1523, 746]
+  },
+  {
+   "url": "grafana.com",
+   "back": 93.8,
+   "common": [74.3, 24.4],
+   "any": [68.8, 6.6],
+   "bytes": [2554, 1061]
+  },
+  {
+   "url": "prometheus.io",
+   "back": 100,
+   "common": [100, 13.8],
+   "any": [78.4, 6],
+   "bytes": [3364, 593]
+  },
+  {
+   "url": "kubernetes.io",
+   "back": 100,
+   "common": [96.5, 27.3],
+   "any": [72.5, 7.8],
+   "bytes": [1897, 503]
+  },
+  {
+   "url": "docker.com",
+   "back": 61.1,
+   "common": [32.4, 30.6],
+   "any": [33.9, 13.9],
+   "bytes": [2149, 815]
+  },
+  {
+   "url": "helm.sh",
+   "back": 100,
+   "common": [96.6, 24.6],
+   "any": [84.1, 11],
+   "bytes": [1939, 393]
+  },
+  {
+   "url": "terraform.io",
+   "back": 100,
+   "common": [97.4, 18.9],
+   "any": [88.4, 4.7],
+   "bytes": [3660, 900]
+  },
+  {
+   "url": "about.gitlab.com",
+   "back": 96.4,
+   "common": [70.4, 21.6],
+   "any": [58.2, 7.2],
+   "bytes": [2280, 700]
+  },
+  {
+   "url": "bitbucket.org/product",
+   "back": 97.1,
+   "common": [72.5, 15.5],
+   "any": [57, 5.8],
+   "bytes": [1755, 708]
+  },
+  {
+   "url": "atlassian.com",
+   "back": 100,
+   "common": [64.5, 20.2],
+   "any": [46.4, 6.3],
+   "bytes": [1776, 726]
+  },
+  {
+   "url": "linear.app",
+   "back": 100,
+   "common": [99.7, 26],
+   "any": [94.7, 7.6],
+   "bytes": [8735, 2495]
+  },
+  {
+   "url": "slack.com",
+   "back": 100,
+   "common": [99.6, 28.3],
+   "any": [80.6, 9.5],
+   "bytes": [1220, 745]
+  },
+  {
+   "url": "dropbox.com",
+   "back": 100,
+   "common": [91.5, 25.9],
+   "any": [78.5, 7.4],
+   "bytes": [3485, 756]
+  },
+  {
+   "url": "zoom.us",
+   "back": 100,
+   "common": [70.9, 20.2],
+   "any": [49.5, 7.2],
+   "bytes": [2597, 1110]
+  },
+  {
+   "url": "asana.com",
+   "back": 100,
+   "common": [98.9, 27.4],
+   "any": [65.8, 8.6],
+   "bytes": [2716, 892]
+  },
+  {
+   "url": "trello.com",
+   "common": [61.9, 19.8],
+   "any": [51.1, 7.1],
+   "bytes": [1533, 594]
+  },
+  {
+   "url": "airtable.com",
+   "back": 73.9,
+   "common": [95, 25.5],
+   "any": [70.5, 8.3],
+   "bytes": [2478, 642]
+  },
+  {
+   "url": "shopify.com",
+   "back": 100,
+   "common": [89.9, 21.6],
+   "any": [75.4, 10.6],
+   "bytes": [1317, 1054]
+  },
+  {
+   "url": "squarespace.com",
+   "back": 100,
+   "common": [99.1, 34],
+   "any": [87.1, 16.5],
+   "bytes": [1005, 407]
+  },
+  {
+   "url": "wordpress.org",
+   "back": 91.4,
+   "common": [97, 12.7],
+   "any": [77.4, 4.3],
+   "bytes": [1938, 401]
+  },
+  {
+   "url": "wordpress.com",
+   "back": 0,
+   "common": [99.3, 18.7],
+   "any": [85.9, 4.7],
+   "bytes": [2370, 871]
+  },
+  {
+   "url": "ghost.org",
+   "back": 100,
+   "common": [90.5, 22.4],
+   "any": [77.6, 10.5],
+   "bytes": [1689, 325]
+  },
+  {
+   "url": "drupal.org",
+   "back": 80,
+   "common": [97.8, 16.2],
+   "any": [62.3, 5.5],
+   "bytes": [2408, 533]
+  },
+  {
+   "url": "mozilla.org/en-US",
+   "back": 85.7,
+   "common": [98.5, 14.6],
+   "any": [87.3, 3.6],
+   "bytes": [2028, 401]
+  },
+  {
+   "url": "mozilla.org/en-US/firefox/new",
+   "back": 100,
+   "common": [100, 18.3],
+   "any": [91.5, 6.8],
+   "bytes": [2240, 506]
+  },
+  {
+   "url": "developer.mozilla.org/en-US",
+   "back": 100,
+   "common": [97.9, 6.3],
+   "any": [80.7, 1.5],
+   "bytes": [2828, 589]
+  },
+  {
+   "url": "developer.mozilla.org/en-US/docs/Web/CSS",
+   "back": 100,
+   "common": [96.8, 12.6],
+   "any": [78.4, 3.8],
+   "bytes": [3430, 964]
+  },
+  {
+   "url": "web.dev",
+   "back": 100,
+   "common": [95.7, 12.9],
+   "any": [70.4, 4.9],
+   "bytes": [2759, 649]
+  },
+  {
+   "url": "developer.chrome.com",
+   "back": 100,
+   "common": [99.5, 13.6],
+   "any": [77.6, 2.7],
+   "bytes": [2311, 609]
+  },
+  {
+   "url": "caniuse.com",
+   "back": 100,
+   "common": [95.1, 15.3],
+   "any": [76.6, 6.2],
+   "bytes": [4042, 925]
+  },
+  {
+   "url": "w3.org",
+   "back": 68.8,
+   "common": [90.2, 4.9],
+   "any": [77.5, 1.1],
+   "bytes": [3066, 424]
+  },
+  {
+   "url": "html.spec.whatwg.org/multipage",
+   "common": [100, 28.3],
+   "any": [95.2, 17],
+   "bytes": [1582, 831]
+  },
+  {
+   "url": "css-tricks.com",
+   "back": 90,
+   "common": [96.9, 20.2],
+   "any": [64.7, 5.2],
+   "bytes": [3177, 912]
+  },
+  {
+   "url": "smashingmagazine.com",
+   "back": 100,
+   "common": [90.2, 20.8],
+   "any": [65.6, 6.3],
+   "bytes": [5814, 1481]
+  },
+  {
+   "url": "alistapart.com",
+   "back": 70.3,
+   "common": [99.1, 17.9],
+   "any": [91.7, 5.5],
+   "bytes": [2183, 714]
+  },
+  {
+   "url": "w3schools.com",
+   "back": 97.8,
+   "common": [92.2, 19.3],
+   "any": [85.5, 6.6],
+   "bytes": [3289, 3423]
+  },
+  {
+   "url": "ant.design",
+   "back": 100,
+   "common": [93.2, 19.1],
+   "any": [81.7, 7],
+   "bytes": [3166, 1146]
+  },
+  {
+   "url": "ant.design/components/overview",
+   "back": 75.8,
+   "common": [99.2, 28.1],
+   "any": [91.1, 9.3],
+   "bytes": [3132, 1051]
+  },
+  {
+   "url": "ant.design/components/table",
+   "back": 99.2,
+   "common": [95.6, 22.3],
+   "any": [91.6, 9.7],
+   "bytes": [2402, 2186]
+  },
+  {
+   "url": "ant.design/components/card",
+   "common": [96.7, 24.6],
+   "any": [91.8, 7.7],
+   "bytes": [2725, 1453]
+  },
+  {
+   "url": "ant.design/components/form",
+   "back": 100,
+   "common": [97.6, 22.4],
+   "any": [89.7, 7.7],
+   "bytes": [3343, 1664]
+  },
+  {
+   "url": "ant.design/components/descriptions",
+   "back": 100,
+   "common": [96.5, 22.7],
+   "any": [88.4, 10.2],
+   "bytes": [2584, 2346]
+  },
+  {
+   "url": "ant.design/components/statistic",
+   "common": [96.2, 27.1],
+   "any": [90.1, 9.5],
+   "bytes": [3547, 1726]
+  },
+  {
+   "url": "mui.com",
+   "back": 100,
+   "common": [98.7, 19.3],
+   "any": [86.1, 6.3],
+   "bytes": [3528, 1569]
+  },
+  {
+   "url": "mui.com/material-ui/react-card",
+   "back": 100,
+   "common": [96.8, 11.8],
+   "any": [84.8, 2.9],
+   "bytes": [3211, 1445]
+  },
+  {
+   "url": "mui.com/material-ui/react-table",
+   "back": 100,
+   "common": [98.6, 8.8],
+   "any": [78.9, 2.2],
+   "bytes": [3350, 1479]
+  },
+  {
+   "url": "mui.com/material-ui/react-list",
+   "back": 100,
+   "common": [97, 10.6],
+   "any": [84.6, 2.8],
+   "bytes": [3015, 1398]
+  },
+  {
+   "url": "mui.com/material-ui/react-tabs",
+   "back": 100,
+   "common": [97.7, 12.6],
+   "any": [82.3, 2.8],
+   "bytes": [3222, 1816]
+  },
+  {
+   "url": "mui.com/pricing",
+   "back": 96.6,
+   "common": [98.2, 23.5],
+   "any": [93.1, 6.3],
+   "bytes": [3191, 1052]
+  },
+  {
+   "url": "chakra-ui.com",
+   "back": 100,
+   "common": [100, 14.2],
+   "any": [94.3, 4.4],
+   "bytes": [1596, 799]
+  },
+  {
+   "url": "chakra-ui.com/docs/components/card",
+   "back": 100,
+   "common": [100, 16.2],
+   "any": [99.2, 5.6],
+   "bytes": [1531, 1321]
+  },
+  {
+   "url": "mantine.dev",
+   "back": 63.3,
+   "common": [65.3, 16.8],
+   "any": [61.5, 5],
+   "bytes": [1845, 1145]
+  },
+  {
+   "url": "mantine.dev/core/table",
+   "back": 80.7,
+   "common": [76.8, 11.3],
+   "any": [74.6, 3.6],
+   "bytes": [2204, 2407]
+  },
+  {
+   "url": "ui.shadcn.com",
+   "back": 98.4,
+   "common": [97.8, 17.5],
+   "any": [88.7, 7.6],
+   "bytes": [4546, 1178]
+  },
+  {
+   "url": "ui.shadcn.com/blocks",
+   "back": 96.4,
+   "common": [94.1, 9.6],
+   "any": [81.9, 5.8],
+   "bytes": [1686, 825]
+  },
+  {
+   "url": "ui.shadcn.com/docs/components/card",
+   "back": 97.6,
+   "common": [94, 11.8],
+   "any": [92.8, 5.2],
+   "bytes": [1853, 1320]
+  },
+  {
+   "url": "radix-ui.com",
+   "back": 100,
+   "common": [91, 16.7],
+   "any": [80.1, 5.5],
+   "bytes": [5773, 2364]
+  },
+  {
+   "url": "headlessui.com",
+   "back": 100,
+   "common": [100, 16.9],
+   "any": [98.1, 6.5],
+   "bytes": [2271, 872]
+  },
+  {
+   "url": "daisyui.com",
+   "back": 98.8,
+   "common": [97.9, 21.3],
+   "any": [92.5, 9.2],
+   "bytes": [2824, 1079]
+  },
+  {
+   "url": "daisyui.com/components/card",
+   "back": 98.9,
+   "common": [97.4, 14.5],
+   "any": [93.3, 6.8],
+   "bytes": [2999, 1463]
+  },
+  {
+   "url": "bulma.io",
+   "back": 60,
+   "common": [61.6, 14.5],
+   "any": [52, 5.2],
+   "bytes": [5907, 1148]
+  },
+  {
+   "url": "bulma.io/documentation/components/card",
+   "back": 100,
+   "common": [97.2, 22.7],
+   "any": [91.5, 8.2],
+   "bytes": [2934, 1441]
+  },
+  {
+   "url": "get.foundation",
+   "back": 87.5,
+   "common": [96.8, 12.8],
+   "any": [83.5, 4],
+   "bytes": [1113, 647]
+  },
+  {
+   "url": "getbootstrap.com",
+   "back": 100,
+   "common": [100, 22],
+   "any": [76, 9],
+   "bytes": [1570, 729]
+  },
+  {
+   "url": "getbootstrap.com/docs/5.3/components/card",
+   "back": 100,
+   "common": [98, 9.1],
+   "any": [85.3, 4],
+   "bytes": [2312, 872]
+  },
+  {
+   "url": "getbootstrap.com/docs/5.3/examples/album",
+   "back": 100,
+   "common": [98.8, 28.7],
+   "any": [91, 9],
+   "bytes": [1611, 592]
+  },
+  {
+   "url": "getbootstrap.com/docs/5.3/examples/dashboard",
+   "back": 100,
+   "common": [76.5, 29.6],
+   "any": [42.2, 11.9],
+   "bytes": [5503, 889]
+  },
+  {
+   "url": "getbootstrap.com/docs/5.3/examples/pricing",
+   "back": 70.8,
+   "common": [77.2, 21.3],
+   "any": [76.1, 8],
+   "bytes": [2846, 714]
+  },
+  {
+   "url": "getbootstrap.com/docs/5.3/examples/blog",
+   "back": 100,
+   "common": [96.4, 16.4],
+   "any": [89.2, 7],
+   "bytes": [2429, 850]
+  },
+  {
+   "url": "getbootstrap.com/docs/5.3/examples/checkout",
+   "back": 97.6,
+   "common": [99.3, 34.1],
+   "any": [84.9, 10.9],
+   "bytes": [2748, 978]
+  },
+  {
+   "url": "getbootstrap.com/docs/5.3/examples/product",
+   "back": 100,
+   "common": [100, 15.4],
+   "any": [83.7, 7.4],
+   "bytes": [2412, 536]
+  },
+  {
+   "url": "getbootstrap.com/docs/5.3/examples/features",
+   "back": 94,
+   "common": [98.5, 13.2],
+   "any": [91.9, 3.3],
+   "bytes": [1527, 428]
+  },
+  {
+   "url": "getbootstrap.com/docs/5.3/examples/masonry",
+   "back": 100,
+   "common": [96.7, 6.4],
+   "any": [80.6, 2.9],
+   "bytes": [2187, 562]
+  },
+  {
+   "url": "tailwindcss.com",
+   "back": 93.3,
+   "common": [87.7, 16.6],
+   "any": [69.5, 4.5],
+   "bytes": [2425, 2406]
+  },
+  {
+   "url": "tailwindcss.com/docs/installation/using-vite",
+   "back": 98.8,
+   "common": [96.5, 14.6],
+   "any": [88, 4.7],
+   "bytes": [2224, 1218]
+  },
+  {
+   "url": "vuetifyjs.com/en",
+   "back": 97.9,
+   "common": [95.1, 22.9],
+   "any": [91.9, 8.1],
+   "bytes": [2262, 1279]
+  },
+  {
+   "url": "vuetifyjs.com/en/components/cards",
+   "back": 75.6,
+   "common": [97.3, 19.4],
+   "any": [85.3, 5.6],
+   "bytes": [4382, 2938]
+  },
+  {
+   "url": "quasar.dev",
+   "back": 100,
+   "common": [78, 27.2],
+   "any": [70.8, 8.6],
+   "bytes": [1528, 867]
+  },
+  {
+   "url": "quasar.dev/vue-components/card",
+   "back": 100,
+   "common": [91.7, 17.6],
+   "any": [74.1, 4],
+   "bytes": [3423, 1591]
+  },
+  {
+   "url": "primevue.org",
+   "back": 88.2,
+   "common": [95.4, 27.8],
+   "any": [91.5, 8.5],
+   "bytes": [2121, 1418]
+  },
+  {
+   "url": "primevue.org/datatable",
+   "back": 96.5,
+   "common": [97.5, 22.1],
+   "any": [93.4, 6],
+   "bytes": [3117, 2977]
+  },
+  {
+   "url": "primeng.org",
+   "common": [98.8, 25.3],
+   "any": [90.2, 8.3],
+   "bytes": [2109, 1097]
+  },
+  {
+   "url": "primeng.org/table",
+   "common": [100, 23.2],
+   "any": [94.3, 6],
+   "bytes": [3364, 3614]
+  },
+  {
+   "url": "primereact.org",
+   "back": 100,
+   "common": [99.5, 27.2],
+   "any": [81.2, 9.6],
+   "bytes": [2227, 1458]
+  },
+  {
+   "url": "element-plus.org/en-US",
+   "back": 100,
+   "common": [95.3, 19.3],
+   "any": [80.8, 8.6],
+   "bytes": [1106, 546]
+  },
+  {
+   "url": "element-plus.org/en-US/component/table.html",
+   "back": 97.3,
+   "common": [94.5, 9.1],
+   "any": [76.9, 2.8],
+   "bytes": [3777, 1284]
+  },
+  {
+   "url": "ionicframework.com",
+   "back": 92,
+   "common": [93.5, 16.1],
+   "any": [82.9, 5.9],
+   "bytes": [1610, 486]
+  },
+  {
+   "url": "ionicframework.com/docs/components",
+   "back": 100,
+   "common": [98, 11.2],
+   "any": [80.3, 6.6],
+   "bytes": [2609, 746]
+  },
+  {
+   "url": "shoelace.style",
+   "back": 63.2,
+   "common": [99.8, 9],
+   "any": [98.7, 4],
+   "bytes": [1727, 1149]
+  },
+  {
+   "url": "shoelace.style/components/card",
+   "back": 100,
+   "common": [98.9, 17.1],
+   "any": [99, 6.8],
+   "bytes": [2801, 1530]
+  },
+  {
+   "url": "carbondesignsystem.com",
+   "back": 100,
+   "common": [55.8, 18.6],
+   "any": [43.1, 7.1],
+   "bytes": [2295, 1321]
+  },
+  {
+   "url": "polaris-react.shopify.com",
+   "back": 96.3,
+   "common": [95.4, 8.7],
+   "any": [76.6, 3.2],
+   "bytes": [3321, 1268]
+  },
+  {
+   "url": "primer.style",
+   "back": 100,
+   "common": [97.9, 20.9],
+   "any": [88.9, 7.8],
+   "bytes": [1649, 462]
+  },
+  {
+   "url": "m3.material.io",
+   "common": [100, 9.8],
+   "any": [100, 3.4],
+   "bytes": [1623, 390]
+  },
+  {
+   "url": "material.angular.dev/components/categories",
+   "back": 91.1,
+   "common": [99.6, 22],
+   "any": [80.2, 7.9],
+   "bytes": [1786, 1201]
+  },
+  {
+   "url": "material.angular.dev/components/card/overview",
+   "back": 100,
+   "common": [97.5, 26.5],
+   "any": [92.8, 9.5],
+   "bytes": [2598, 1562]
+  },
+  {
+   "url": "ng.ant.design/docs/introduce/en",
+   "common": [39.1, 9.4],
+   "any": [58, 1.6],
+   "bytes": [3081, 1141]
+  },
+  {
+   "url": "react.dev",
+   "back": 100,
+   "common": [97.9, 28.8],
+   "any": [86.8, 10.5],
+   "bytes": [1591, 580]
+  },
+  {
+   "url": "react.dev/learn",
+   "back": 81.1,
+   "common": [98.4, 19.1],
+   "any": [84.9, 5.8],
+   "bytes": [2427, 871]
+  },
+  {
+   "url": "angular.dev",
+   "back": 100,
+   "common": [97.5, 24],
+   "any": [93.5, 7.7],
+   "bytes": [1203, 664]
+  },
+  {
+   "url": "angular.dev/overview",
+   "back": 100,
+   "common": [96.6, 17.2],
+   "any": [81.1, 3.3],
+   "bytes": [2506, 1186]
+  },
+  {
+   "url": "vuejs.org",
+   "back": 100,
+   "common": [99.2, 18.1],
+   "any": [89, 5.5],
+   "bytes": [1848, 634]
+  },
+  {
+   "url": "vuejs.org/guide/introduction.html",
+   "back": 100,
+   "common": [98, 13.6],
+   "any": [92.6, 4.5],
+   "bytes": [2516, 1177]
+  },
+  {
+   "url": "svelte.dev",
+   "back": 96.4,
+   "common": [91.6, 20.4],
+   "any": [65.9, 6.3],
+   "bytes": [1832, 561]
+  },
+  {
+   "url": "svelte.dev/docs/svelte/overview",
+   "back": 98.6,
+   "common": [94.2, 11.9],
+   "any": [86.3, 4.2],
+   "bytes": [1901, 1463]
+  },
+  {
+   "url": "solidjs.com",
+   "back": 97.1,
+   "common": [98.8, 22.8],
+   "any": [86.1, 6.3],
+   "bytes": [1865, 917]
+  },
+  {
+   "url": "preactjs.com",
+   "back": 100,
+   "common": [99.1, 15.2],
+   "any": [96.4, 4.5],
+   "bytes": [2005, 1557]
+  },
+  {
+   "url": "qwik.dev",
+   "back": 0,
+   "common": [96, 19.9],
+   "any": [95, 7],
+   "bytes": [1407, 625]
+  },
+  {
+   "url": "lit.dev",
+   "back": 100,
+   "common": [99.2, 12.7],
+   "any": [92.9, 4.8],
+   "bytes": [1988, 504]
+  },
+  {
+   "url": "alpinejs.dev",
+   "back": 100,
+   "common": [100, 15.3],
+   "any": [100, 6.1],
+   "bytes": [792, 418]
+  },
+  {
+   "url": "htmx.org",
+   "back": 93.9,
+   "common": [99.5, 7.9],
+   "any": [88.5, 3.3],
+   "bytes": [1833, 688]
+  },
+  {
+   "url": "jquery.com",
+   "back": 100,
+   "common": [99.4, 7.7],
+   "any": [81, 2.5],
+   "bytes": [3405, 947]
+  },
+  {
+   "url": "emberjs.com",
+   "back": 100,
+   "common": [100, 16.6],
+   "any": [81.1, 7.8],
+   "bytes": [1625, 342]
+  },
+  {
+   "url": "nextjs.org",
+   "back": 95.8,
+   "common": [94.2, 20.2],
+   "any": [85.1, 6.3],
+   "bytes": [1320, 529]
+  },
+  {
+   "url": "nextjs.org/docs",
+   "back": 97.4,
+   "common": [96.7, 14.4],
+   "any": [88.6, 3.5],
+   "bytes": [1872, 885]
+  },
+  {
+   "url": "nuxt.com",
+   "back": 100,
+   "common": [92.6, 28.3],
+   "any": [85.8, 13.4],
+   "bytes": [2830, 1277]
+  },
+  {
+   "url": "remix.run",
+   "back": 100,
+   "common": [96.7, 27.1],
+   "any": [67.7, 16],
+   "bytes": [2042, 457]
+  },
+  {
+   "url": "astro.build",
+   "back": 100,
+   "common": [100, 22.4],
+   "any": [84.1, 7.2],
+   "bytes": [1670, 973]
+  },
+  {
+   "url": "astro.build/themes",
+   "back": 100,
+   "common": [95.2, 15.9],
+   "any": [76.1, 6.7],
+   "bytes": [2271, 485]
+  },
+  {
+   "url": "gohugo.io",
+   "back": 100,
+   "common": [100, 20.6],
+   "any": [96.3, 7.9],
+   "bytes": [1633, 572]
+  },
+  {
+   "url": "jekyllrb.com",
+   "back": 100,
+   "common": [99.5, 21.5],
+   "any": [90.2, 7.9],
+   "bytes": [2669, 834]
+  },
+  {
+   "url": "docusaurus.io",
+   "back": 95.8,
+   "common": [100, 20.2],
+   "any": [90.1, 8.5],
+   "bytes": [1729, 608]
+  },
+  {
+   "url": "gatsbyjs.com",
+   "back": 100,
+   "common": [97.3, 21.3],
+   "any": [88.3, 7.7],
+   "bytes": [1623, 401]
+  },
+  {
+   "url": "vite.dev",
+   "back": 100,
+   "common": [82.5, 18.9],
+   "any": [74.7, 8.6],
+   "bytes": [2274, 690]
+  },
+  {
+   "url": "webpack.js.org",
+   "back": 100,
+   "common": [100, 32.5],
+   "any": [97.5, 15.2],
+   "bytes": [1523, 870]
+  },
+  {
+   "url": "esbuild.github.io",
+   "back": 96.8,
+   "common": [96.1, 9],
+   "any": [89, 2.4],
+   "bytes": [2309, 1346]
+  },
+  {
+   "url": "nodejs.org/en",
+   "back": 94.3,
+   "common": [99, 19.3],
+   "any": [83.4, 5.9],
+   "bytes": [3361, 2606]
+  },
+  {
+   "url": "deno.com",
+   "back": 73,
+   "common": [63.2, 25.1],
+   "any": [55.1, 8.8],
+   "bytes": [1845, 923]
+  },
+  {
+   "url": "bun.sh",
+   "back": 100,
+   "common": [94.3, 5.3],
+   "any": [80.8, 1.6],
+   "bytes": [3686, 1279]
+  },
+  {
+   "url": "typescriptlang.org",
+   "back": 100,
+   "common": [95.2, 8.3],
+   "any": [88.3, 3.9],
+   "bytes": [2445, 1177]
+  },
+  {
+   "url": "python.org",
+   "back": 100,
+   "common": [28.6, 12.1],
+   "any": [29.5, 3.8],
+   "bytes": [4872, 1256]
+  },
+  {
+   "url": "docs.python.org/3",
+   "back": 98.6,
+   "common": [100, 2],
+   "any": [95.1, 1.2],
+   "bytes": [2671, 888]
+  },
+  {
+   "url": "pypi.org",
+   "back": 100,
+   "common": [62.7, 8.3],
+   "any": [51.6, 2.4],
+   "bytes": [2218, 558]
+  },
+  {
+   "url": "go.dev",
+   "back": 100,
+   "common": [94, 14.6],
+   "any": [55.3, 5.6],
+   "bytes": [4914, 1281]
+  },
+  {
+   "url": "pkg.go.dev",
+   "back": 100,
+   "common": [100, 23.1],
+   "any": [86.1, 8.1],
+   "bytes": [2254, 1065]
+  },
+  {
+   "url": "rust-lang.org",
+   "back": 100,
+   "common": [100, 8.8],
+   "any": [86.6, 4.9],
+   "bytes": [1444, 564]
+  },
+  {
+   "url": "crates.io",
+   "back": 100,
+   "common": [92.8, 22.4],
+   "any": [92.9, 9.9],
+   "bytes": [4292, 1016]
+  },
+  {
+   "url": "ruby-lang.org/en",
+   "back": 96.2,
+   "common": [100, 23.5],
+   "any": [99.6, 7.2],
+   "bytes": [1104, 974]
+  },
+  {
+   "url": "rubyonrails.org",
+   "back": 100,
+   "common": [95.9, 6.5],
+   "any": [85.2, 2.8],
+   "bytes": [1621, 461]
+  },
+  {
+   "url": "php.net",
+   "back": 100,
+   "common": [97.9, 11.9],
+   "any": [79, 4.5],
+   "bytes": [2329, 801]
+  },
+  {
+   "url": "laravel.com",
+   "back": 100,
+   "common": [94.8, 8],
+   "any": [84.1, 2.1],
+   "bytes": [1271, 361]
+  },
+  {
+   "url": "djangoproject.com",
+   "back": 100,
+   "common": [97.3, 13.6],
+   "any": [71.8, 8],
+   "bytes": [3157, 625]
+  },
+  {
+   "url": "flask.palletsprojects.com/en/stable",
+   "back": 97.4,
+   "common": [91.8, 9.9],
+   "any": [75.6, 4.4],
+   "bytes": [1451, 481]
+  },
+  {
+   "url": "spring.io",
+   "back": 81.8,
+   "common": [44.4, 12.7],
+   "any": [40.4, 5.2],
+   "bytes": [1248, 1232]
+  },
+  {
+   "url": "kotlinlang.org",
+   "back": 100,
+   "common": [100, 24.3],
+   "any": [95.1, 6.4],
+   "bytes": [1782, 892]
+  },
+  {
+   "url": "swift.org",
+   "back": 100,
+   "common": [97.7, 14.5],
+   "any": [72.8, 5.2],
+   "bytes": [1759, 447]
+  },
+  {
+   "url": "flutter.dev",
+   "common": [100, 18.5],
+   "any": [100, 6],
+   "bytes": [507, 251]
+  },
+  {
+   "url": "elixir-lang.org",
+   "back": 100,
+   "common": [100, 21.7],
+   "any": [93.3, 8.6],
+   "bytes": [2053, 1098]
+  },
+  {
+   "url": "haskell.org",
+   "back": 94.6,
+   "common": [98.6, 3.4],
+   "any": [86.2, 1.8],
+   "bytes": [1135, 475]
+  },
+  {
+   "url": "julialang.org",
+   "back": 100,
+   "common": [98.2, 9.9],
+   "any": [87.6, 3.1],
+   "bytes": [1887, 920]
+  },
+  {
+   "url": "r-project.org",
+   "back": 98.6,
+   "common": [99.6, 2],
+   "any": [97.4, 0.9],
+   "bytes": [1193, 616]
+  },
+  {
+   "url": "playwright.dev",
+   "back": 92.1,
+   "common": [98.1, 9.7],
+   "any": [84.5, 3.8],
+   "bytes": [1755, 549]
+  },
+  {
+   "url": "storybook.js.org",
+   "back": 97.3,
+   "common": [84, 25.4],
+   "any": [59.5, 5.7],
+   "bytes": [3574, 1281]
+  },
+  {
+   "url": "cypress.io",
+   "back": 100,
+   "common": [95.7, 32.5],
+   "any": [86.2, 7.9],
+   "bytes": [3534, 1299]
+  },
+  {
+   "url": "jestjs.io",
+   "back": 76.5,
+   "common": [82.8, 18.1],
+   "any": [72.1, 6.4],
+   "bytes": [2856, 1003]
+  },
+  {
+   "url": "eslint.org",
+   "back": 97,
+   "common": [85.8, 21.6],
+   "any": [71.7, 4.9],
+   "bytes": [3239, 1010]
+  },
+  {
+   "url": "prettier.io",
+   "back": 100,
+   "common": [100, 25.8],
+   "any": [82.9, 8.1],
+   "bytes": [1475, 488]
+  },
+  {
+   "url": "d3js.org",
+   "back": 73,
+   "common": [87.9, 20],
+   "any": [67.5, 4.5],
+   "bytes": [3595, 1523]
+  },
+  {
+   "url": "threejs.org",
+   "back": 100,
+   "common": [98, 19.4],
+   "any": [50.1, 4.2],
+   "bytes": [1426, 768]
+  },
+  {
+   "url": "echarts.apache.org/en/index.html",
+   "common": [100, 22.7],
+   "any": [91.6, 8.8],
+   "bytes": [1174, 486]
+  },
+  {
+   "url": "apache.org",
+   "back": 100,
+   "common": [96.7, 17],
+   "any": [81.9, 5.6],
+   "bytes": [2987, 630]
+  },
+  {
+   "url": "eclipse.org",
+   "back": 42.1,
+   "common": [82.7, 9.2],
+   "any": [59.8, 3.1],
+   "bytes": [2341, 639]
+  },
+  {
+   "url": "ubuntu.com",
+   "common": [100, 24],
+   "any": [90.4, 4.8],
+   "bytes": [2630, 1834]
+  },
+  {
+   "url": "debian.org",
+   "back": 100,
+   "common": [96.7, 25.4],
+   "any": [76.2, 9.6],
+   "bytes": [3562, 853]
+  },
+  {
+   "url": "fedoraproject.org",
+   "back": 100,
+   "common": [100, 29.5],
+   "any": [94.3, 11.2],
+   "bytes": [2502, 941]
+  },
+  {
+   "url": "archlinux.org",
+   "back": 100,
+   "common": [99.7, 3.8],
+   "any": [88, 2.6],
+   "bytes": [4861, 1381]
+  },
+  {
+   "url": "kernel.org",
+   "common": [94.2, 7.3],
+   "any": [94.9, 2.6],
+   "bytes": [2161, 1827]
+  },
+  {
+   "url": "gimp.org",
+   "back": 100,
+   "common": [100, 12.7],
+   "any": [82.1, 6.9],
+   "bytes": [2827, 783]
+  },
+  {
+   "url": "inkscape.org",
+   "back": 100,
+   "common": [98.1, 13.7],
+   "any": [89.7, 4.3],
+   "bytes": [2839, 926]
+  },
+  {
+   "url": "videolan.org",
+   "back": 98.3,
+   "common": [94.4, 11.6],
+   "any": [59.6, 3.7],
+   "bytes": [2573, 1194]
+  },
+  {
+   "url": "libreoffice.org",
+   "back": 100,
+   "common": [93.3, 31.3],
+   "any": [83.4, 9.6],
+   "bytes": [2371, 690]
+  },
+  {
+   "url": "obsproject.com",
+   "back": 100,
+   "common": [92.9, 21.3],
+   "any": [90.6, 8.2],
+   "bytes": [1429, 761]
+  },
+  {
+   "url": "apple.com",
+   "back": 100,
+   "common": [99.6, 22.7],
+   "any": [98.9, 11.3],
+   "bytes": [835, 372]
+  },
+  {
+   "url": "microsoft.com/en-us",
+   "back": 100,
+   "common": [19.3, 15.8],
+   "any": [18.7, 5.3],
+   "bytes": [2234, 875]
+  },
+  {
+   "url": "ikea.com",
+   "back": 100,
+   "common": [33.7, 17.2],
+   "any": [27.1, 8.5],
+   "bytes": [969, 589]
+  },
+  {
+   "url": "airbnb.com",
+   "back": 78.8,
+   "common": [84.5, 4.7],
+   "any": [74.8, 2.1],
+   "bytes": [3455, 1630]
+  },
+  {
+   "url": "spotify.com/us",
+   "back": 100,
+   "common": [100, 17.4],
+   "any": [96.3, 4.1],
+   "bytes": [3290, 3938]
+  },
+  {
+   "url": "nationalgeographic.com",
+   "back": 100,
+   "common": [81.7, 14.5],
+   "any": [77.3, 3.4],
+   "bytes": [1549, 667]
+  },
+  {
+   "url": "craigslist.org/about/sites",
+   "common": [99.7, 3.3],
+   "any": [99.3, 1.8],
+   "bytes": [2867, 1217]
+  },
+  {
+   "url": "dev.to",
+   "back": 98.7,
+   "common": [98.1, 16],
+   "any": [75.1, 4.5],
+   "bytes": [3566, 1189]
+  },
+  {
+   "url": "hashnode.com",
+   "back": 100,
+   "common": [98.1, 24.7],
+   "any": [76.7, 5.3],
+   "bytes": [3991, 1725]
+  },
+  {
+   "url": "duckduckgo.com",
+   "back": 100,
+   "common": [93.3, 17.6],
+   "any": [100, 6.6],
+   "bytes": [955, 880]
+  },
+  {
+   "url": "example.com",
+   "common": [99.2, 9.4],
+   "any": [98.2, 7],
+   "bytes": [1056, 170]
+  }
+ ]
+}

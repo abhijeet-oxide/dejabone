@@ -241,6 +241,7 @@ import { dejabone, forget } from "dejabone";
 const bones = dejabone({
   classes: ["my-skeleton"],            // your own placeholders: classes or CSS selectors
   reducedMotion: () => settings.calm,  // default: the system's setting
+  variant: () => settings.density,     // what else changes every size, such as a compact view
   seed: layouts,                       // from memory()
 });
 

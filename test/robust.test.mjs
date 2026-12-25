@@ -374,4 +374,40 @@ describe("robust", { concurrency: 4 }, () => {
     assert.deepEqual(await v.page.evaluate(() => [document.adoptedStyleSheets.length, localStorage.length]), [0, 0]);
     await v.close();
   });
+
+  it("what is forgotten is forgotten at once, in the page that asks for it too", async () => {
+    const v = await own(here, "forget", `window.load = async () => { m.innerHTML = ${JSON.stringify(B)}; await wait(700); m.innerHTML = ${JSON.stringify(DATA)} }; await load()`);
+    const shapes = async () => {
+      await v.page.evaluate(() => { load(); });
+      await v.page.waitForTimeout(400);
+      return v.bars();
+    };
+    await v.go();
+    await v.page.waitForTimeout(2_200);
+    assert.equal(await shapes(), 3);
+    // Before what this page shows now is stored: nor may that be, afterwards.
+    await v.page.waitForTimeout(500);
+    await v.page.evaluate(() => dj.forget());
+    await v.page.waitForTimeout(1_500);
+    assert.equal(await v.page.evaluate(() => localStorage.length), 0);
+    assert.equal(await shapes(), 0);
+    assert.deepEqual(v.errors, []);
+    await v.close();
+  });
+
+  it("a compact view has layouts of its own", async () => {
+    const v = await own(here, "variant", `m.innerHTML = ${JSON.stringify(B)}; await wait(W()); m.innerHTML = ${JSON.stringify(DATA)}`, { options: "{ variant: () => sessionStorage.view ?? '' }" });
+    const seen = async (view) => {
+      await v.page.evaluate((x) => { sessionStorage.view = x; }, view);
+      await v.go(1_200);
+      await v.page.waitForTimeout(500);
+      const n = await v.bars();
+      await v.page.waitForTimeout(2_200);
+      return n;
+    };
+    await v.go();
+    await v.learnt();
+    assert.deepEqual([await seen("compact"), await seen("compact"), await seen("")], [0, 3, 3]);
+    await v.close();
+  });
 });

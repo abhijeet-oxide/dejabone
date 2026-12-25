@@ -22,6 +22,8 @@ export function dejabone(options?: Options): Dejabone {
 export function forget(): void {
   try {
     localStorage.removeItem(KEY);
+    // Browsers tell the other tabs only.
+    dispatchEvent(new StorageEvent("storage", { key: KEY }));
   } catch {
     // Storage is refused, so nothing is stored.
   }

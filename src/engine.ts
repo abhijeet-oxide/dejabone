@@ -99,6 +99,8 @@ export interface Options {
   classes?: string[];
   /** Whether to do without motion. By default the system's setting decides. */
   reducedMotion?: () => boolean;
+  /** What else changes every measurement, such as a compact view: each answer has layouts of its own. */
+  variant?: () => string;
   /** Layouts learnt elsewhere, from `memory()`: a first visit is then drawn like a second one. */
   seed?: Layout[];
 }
@@ -135,7 +137,7 @@ export function read(): Layout[] {
 const touch = (a: Bone, [l, t, r, b]: Leaf["box"]) => a[1] < r && l < a[1] + a[3] && a[2] < b && t < a[2] + a[4];
 
 /** Starts watching. A second call returns the first watcher. */
-export function install({ classes = [], reducedMotion: still = calmest, seed = [] }: Options = {}): Dejabone {
+export function install({ classes = [], reducedMotion: still = calmest, variant = () => "", seed = [] }: Options = {}): Dejabone {
   if (current) return current;
   const doc = document;
   const storage = localStorage;
@@ -195,7 +197,7 @@ export function install({ classes = [], reducedMotion: still = calmest, seed = [
   /** pictures are refused by the page's security policy */
   let plain = false;
 
-  const env = () => getComputedStyle(root).fontSize;
+  const env = () => getComputedStyle(root).fontSize + variant();
   const layouts = () => [...(store ??= read()), ...seed];
   const write = (change: (all: Layout[]) => Layout[]) => {
     // Read again: another tab, or another tool on this origin, may have written.
@@ -892,7 +894,13 @@ export function install({ classes = [], reducedMotion: still = calmest, seed = [
   };
 
   const forget = (e: StorageEvent) => {
-    if (e.key === KEY || e.key === null) store = undefined;
+    if (e.key !== KEY && e.key !== null) return;
+    store = undefined;
+    if (e.newValue !== null) return;
+    // Everything is to be forgotten, so what this page was about to store is too.
+    win.clearTimeout(timer);
+    timer = 0;
+    done();
   };
   // Leaving before the page went quiet: this is the last chance to see it.
   const hide = () => {

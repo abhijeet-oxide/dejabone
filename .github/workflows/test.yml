@@ -19,6 +19,8 @@ jobs:
       - run: npm test
       # The website serves its own copy of the library.
       - run: git diff --exit-code docs/dejabone.js docs/dejabone.head.js
+      # The tables and pictures say what docs/versus.json says.
+      - run: node scripts/figures.mjs && git diff --exit-code README.md docs
   # The same number of random steps a release was tested with: 4 x 1,400.
   random:
     runs-on: ubuntu-latest

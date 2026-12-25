@@ -1,9 +1,19 @@
-<div align="center">
-  <img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/logo.svg" width="88" alt="">
-  <h1>dejabone</h1>
-  <p><b>Loading skeletons that remember your page.</b></p>
-  <p><a href="https://abhijeet-oxide.github.io/dejabone/">Website and live demo</a> · <a href="#install">Install</a> · <a href="#how-it-works">How it works</a> · <a href="#the-numbers">Numbers</a> · <a href="#faq">FAQ</a></p>
-</div>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/hero-dark.svg">
+  <img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/hero-light.svg" width="100%" alt="dejabone: loading skeletons that remember your page">
+</picture>
+
+<p align="center">
+  <a href="https://github.com/abhijeet-oxide/dejabone/actions/workflows/test.yml"><img src="https://github.com/abhijeet-oxide/dejabone/actions/workflows/test.yml/badge.svg?branch=main" alt="Tests"></a>
+</p>
+<p align="center">
+  <a href="https://abhijeet-oxide.github.io/dejabone/"><b>Live demo</b></a> &nbsp;·&nbsp;
+  <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
+  <a href="#the-numbers">Numbers</a> &nbsp;·&nbsp;
+  <a href="#next-to-other-tools">Compared</a> &nbsp;·&nbsp;
+  <a href="#install">Install</a> &nbsp;·&nbsp;
+  <a href="#faq">FAQ</a>
+</p>
 
 ## The problem
 
@@ -47,67 +57,89 @@ The honest answer. And the skeleton did not know either: somebody drew it by han
 
 That is the trouble with skeletons drawn by hand:
 
-- **They are wrong.** So the page jumps when the real data comes, and you click the wrong thing.
+- **They are wrong.** The shapes are not where your data will be, so the page moves when it comes.
 - **They go stale.** You change the page and forget the skeleton.
 - **They are boring work.** One for every screen, again and again.
 
 ## What dejabone does
 
-**It remembers what your page looked like last time, and shows that.**
+**It looks at your real page, remembers where everything is, and shows exactly that next time it loads.**
 
-![The same dashboard loading twice, side by side. The usual skeleton jumps when data arrives; the one with dejabone already has every card and row in place.](https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/compare.gif)
+![The same dashboard loading twice, side by side. The usual skeleton is three grey bars and grows when data arrives; the one with dejabone already has every card and row in place.](https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/compare.gif)
 
-You add one line. After that:
-
-| | Drawn by hand | dejabone |
-|---|---|---|
-| Who makes it | You, for every screen | Nobody |
-| When the page changes | You fix it, if you remember | It learns by itself |
-| Does it match the page? | It is a guess | Within a pixel, when the page is the same as last time |
-| When the data comes | The page may jump | Everything is already in its place |
-| Can it get in the way? | It is part of your page | It is not in your page, so it cannot be clicked or get stuck on top |
+You add one line. Nobody draws a skeleton, and nobody has to keep one up to date. When the page changes, it learns the new one by itself.
 
 ## How it works
 
 Think of a friend who has been in the room before. Ask them in the dark where the sofa is, and they can point.
 
-```mermaid
-flowchart LR
-    A[Your page<br>has loaded] -->|1. look| B[Measure where<br>everything is]
-    B -->|2. remember| C[(Keep only<br>the shapes)]
-    C -->|3. draw| D[Next visit:<br>show those shapes<br>while it loads]
-    D -->|4. step aside| E[Data is here:<br>show it at once]
-    E -.->|page changed?<br>learn it again| B
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/how-dark.svg">
+  <img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/how-light.svg" width="100%" alt="The page loads and is measured. Only places and sizes are kept. Next time those shapes are drawn first.">
+</picture>
 
-1. **Look.** When the page is loaded and quiet, it measures every line, picture, button and card.
-2. **Remember.** It saves the shapes and card colours in the browser, one to three kilobytes a page. No text is saved, and addresses only as short codes.
-3. **Draw.** Next time, it shows those shapes as one single picture, while your page loads.
-4. **Step aside.** The moment data arrives, you see it. The shapes glide into place and fade. Data never waits for an animation.
+The moment your data arrives, you see it. The shapes fade behind it, and data never waits for an animation.
 
-### How does it pick the right skeleton?
+### Which skeleton does it draw?
 
-The same page is not always the same. So it asks a few simple questions:
+The same page is not always the same. So it asks four questions, and the first yes decides:
 
-```mermaid
-flowchart TD
-    A[Something is loading] --> B{Have I seen<br>this address?}
-    B -->|Yes, one layout| C[Draw it]
-    B -->|Yes, several<br>like tabs or steps| D[Draw the one that<br>came after this same<br>click last time]
-    B -->|No| E{Have I seen<br>pages like it?}
-    E -->|Yes| F[Draw the most<br>typical of them]
-    E -->|No| G[Show your own<br>placeholder, and learn]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/choose-dark.svg">
+  <img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/choose-light.svg" width="100%" alt="First this same address, then the same click, then the most typical page, then your own placeholder.">
+</picture>
 
-- **"Most typical"** is real maths, but easy to say: lay all the similar pages on top of each other, and take the one that overlaps most with the rest. A strange page never wins.
-- **An error page does not fool it.** If a good page suddenly turns into "Something went wrong", it keeps the good one. A poorer page has to come twice in a row before it is believed.
-- **Long lists** are saved as one screen. If you are further down, it carries the rows on in the same rhythm.
+### The logic, one step deeper
 
-### Why can it not break your page?
+<details>
+<summary><b>What exactly is remembered?</b></summary>
+<br>
 
-Most tools put grey boxes into your page. dejabone does not. It draws through a stylesheet that sits outside your document. No element is added and no attribute is changed. So React finds nothing strange, and a click goes straight to what is really there.
+For each line of text, picture, button and card: its kind, place, size and roundness. Neighbours are nearly alike, so only the difference to the one before is written down. That makes a page one to three kilobytes. It lives in `localStorage`, under a short code for the address and the place in the page. All pages together may take 64,000 characters. The ones you have not used for longest go first, and all go after 30 days.
+
+</details>
+
+<details>
+<summary><b>How does it find the "most typical" page?</b></summary>
+<br>
+
+You open a product you never saw, but you have seen ten others. It lays those ten drawings on top of each other and measures how much each one overlaps with the rest. The one that overlaps most is drawn. It is a real page, not an average of pages, so it always looks right. The odd product without a picture never wins.
+
+</details>
+
+<details>
+<summary><b>What if an error page comes once?</b></summary>
+<br>
+
+It compares the new page with the remembered one. Is the new one much poorer, and of another kind? Then it is noted, not believed. Only if the same thing comes a second time does it take over. A richer page is believed at once.
+
+</details>
+
+<details>
+<summary><b>What if data arrives in pieces?</b></summary>
+<br>
+
+Each piece shows the moment it lands. The shapes under it go, and the others stay. What sits below a list that is still loading is held at its remembered place, so nothing jumps twice.
+
+</details>
+
+<details>
+<summary><b>What about long lists, other window sizes and other text sizes?</b></summary>
+<br>
+
+A long list is stored as one screen, and its rows are carried on in the same rhythm. A window up to 15% wider or narrower gets the same shapes, stretched. Beyond that, and for another text size, it learns a new layout.
+
+</details>
+
+<details>
+<summary><b>How can it draw without touching my page?</b></summary>
+<br>
+
+All shapes together are one picture. It is put on the waiting box through a stylesheet that is not part of your document. No element is added and no attribute is changed, so React finds nothing strange, and a click goes straight to what is really there.
 
 While most of the screen is a skeleton, it does not scroll, because there is nothing to scroll to yet. It scrolls again when the data comes, or after ten seconds, whatever happens.
+
+</details>
 
 ## See the difference
 
@@ -119,8 +151,6 @@ While most of the screen is a skeleton, it does not scroll, because there is not
 
 ![An inbox where two rows close as the data arrives](https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/changed.gif)
 
-**Other moments you will meet:**
-
 | What happens | Usual skeleton | dejabone |
 |---|---|---|
 | You click the second tab | The same grey bars as the first tab | The second tab's own shapes |
@@ -128,46 +158,90 @@ While most of the screen is a skeleton, it does not scroll, because there is not
 | Your app's code is still downloading | A white screen | The whole page as it was (with the script in `<head>`) |
 | The server fails once | Grey bars | Still the full page next time |
 
-[Try it live](https://abhijeet-oxide.github.io/dejabone/): press reload, take some data away, switch to dark.
+[Try it live](https://abhijeet-oxide.github.io/dejabone/): reload both, take some data away, and lay the shapes over the finished page.
 
 ## The numbers
 
-Every number here comes from a test in this repository. All were measured in Chromium. Your numbers will differ a little.
+Everything here is measured by tests in this repository, in Chromium. Your numbers will differ a little.
 
-**How much does the page jump?** This is the browser's own layout shift score. Zero is perfect.
+**How well does it fit?** We count the lines, pictures and buttons on the finished page. How many had a shape of their own size, within 8 pixels of the right place?
 
-| Demo app | Its own skeleton | dejabone |
-|---|---|---|
-| Dashboard, phone | 0.399 | **0.000** |
-| Inbox, phone | 0.196 | **0.000** |
-| Dashboard, laptop | 0.082 | **0.000** |
-| Inbox, laptop | 0.000 | 0.000 |
-| Shop, laptop and phone | 0.000 | 0.000 |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/chart-dark.svg">
+  <img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/fig/chart-light.svg" width="100%" alt="Share of the page's lines, pictures and buttons whose shape was in the right place, for five tools. The table below has the same numbers.">
+</picture>
 
-To be fair: where nothing sits below the loading part, a usual skeleton does not jump either. It is just the wrong shape.
-
-**What does it cost?** With the processor slowed down four times, and its memory full:
+**What does it cost to run?** With the processor slowed down four times, and its memory full. The ranges are our fastest and slowest runs:
 
 | Page | Learning the page | Whole load without | Whole load with |
 |---|---|---|---|
-| 30 rows | 10 ms | about 30 ms | about 100 ms |
-| 1,000 rows | 10 ms | about 95 ms | about 200 ms |
-| 10,000 rows | 10 ms | about 750 ms | about 950 ms |
-
-**And the rest:**
+| 30 rows | 10 to 24 ms | 30 to 58 ms | 100 to 200 ms |
+| 1,000 rows | 10 to 24 ms | 90 to 160 ms | 190 to 340 ms |
+| 10,000 rows | 10 to 24 ms | 720 to 1,240 ms | 920 to 1,520 ms |
 
 | | |
 |---|---|
-| Size | 15 kB compressed, no dependencies |
+| Size | 15.9 kB compressed, no dependencies |
 | Storage | 64,000 characters at most |
 | Ten thousand product pages | Under 4,000 characters, and your other pages stay remembered |
 | Memory | About half a megabyte, when full |
-| While a page waits | One look a second, under a millisecond each |
+| While a page waits | One look a second, each about half a millisecond |
 | On a busy page that is not loading | Under 0.1 ms a frame |
 
-**Does it work with my framework?** These run on every change, with real packages, and not one warning is allowed:
+## Next to other tools
 
-React (also server-rendered) · Preact · Vue · Svelte · custom elements · Ant Design · MUI · react-loading-skeleton
+One dashboard, loading for a person with a shorter list than the skeletons were made with. This is what each tool showed while it waited:
+
+<!-- shots -->
+<table>
+<tr><td align="center" width="33%"><img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/vs/page.png" alt="The page that came"><br><b>The page that came</b><br>what it should look like</td><td align="center" width="33%"><img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/vs/dejabone.png" alt="dejabone"><br><b>dejabone</b><br>45 of 45 in place</td><td align="center" width="33%"><img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/vs/boneyard.png" alt="boneyard"><br><b>boneyard</b><br>2 of 45 in place</td></tr>
+<tr><td align="center" width="33%"><img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/vs/react-loading-skeleton.png" alt="react-loading-skeleton"><br><b>react-loading-skeleton</b><br>2 of 45 in place</td><td align="center" width="33%"><img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/vs/mui.png" alt="MUI"><br><b>MUI</b><br>2 of 45 in place</td><td align="center" width="33%"><img src="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/vs/antd.png" alt="Ant Design"><br><b>Ant Design</b><br>1 of 45 in place</td></tr>
+</table>
+<!-- /shots -->
+
+<br>
+
+<!-- versus -->
+| | **dejabone** | boneyard | react-loading-skeleton | MUI | Ant Design |
+|---|---|---|---|---|---|
+| **Shapes in the right place**<br>same data as the skeleton was made with | **100%** | 63% | 15% | 21% | 17% |
+| **Shapes in the right place**<br>a person with a shorter list | **100%** | 39% | 13% | 18% | 17% |
+| **Shapes in the right place**<br>the data changed since the last visit | **50%** | 39% | 13% | 18% | 17% |
+| **Shapes in the right place**<br>the very first visit | 0% | **63%** | 15% | 21% | 17% |
+| **Page height is wrong by**<br>a person with a shorter list, on average | **0 px** | 179 px | 173 px | 152 px | 157 px |
+| **Size**<br>compressed, added to a React app | 15.6 kB | 6.8 kB | **1.9 kB** | 31.2 kB | 50.4 kB |
+| **Elements in the page for it**<br>while it waits | **1** | 47 | 191 | 99 | 179 |
+| **Skeleton is on screen after**<br>processor slowed four times | **100 ms** | **96 ms** | 132 ms | 128 ms | 176 ms |
+| **Work on the page's own thread**<br>in three seconds of waiting | 23 ms | **20 ms** | 32 ms | **18 ms** | 316 ms |
+| **Work of the whole browser**<br>in three seconds of waiting, no graphics card | 1,100 ms | 950 ms | 810 ms | **670 ms** | 1,660 ms |
+| **What you do for each page** | Nothing | Wrap it, and run a command after each change | Draw it by hand | Draw it by hand | Draw it by hand |
+| **Works with** | React, Preact, Vue, Svelte, plain HTML | React, Preact, Vue, Svelte, Angular, React Native | React | React | React |
+<!-- /versus -->
+
+**When another tool is the better choice:**
+
+- **The very first visit matters most.** [boneyard](https://github.com/0xGF/boneyard) captures your pages before you ship, so its shapes are there from the start. dejabone has nothing to remember yet. It shows your own placeholder, unless you [ship a seed](#install).
+- **Every kilobyte counts.** react-loading-skeleton is much smaller.
+- **You already load MUI or Ant Design.** Then their skeletons cost you far less than the size above. dejabone also works on top of them.
+- **React Native.** boneyard has it. dejabone is for browsers only.
+
+<details>
+<summary><b>How was this measured, and is it fair?</b></summary>
+<br>
+
+- Three pages (dashboard, shop, inbox) on three screens (1280, 1440 and 390 pixels wide), in one small React app. Only the skeleton tool is swapped.
+- Every tool is used as its documentation says. boneyard's own command captured the pages at its own three widths.
+- The skeletons for react-loading-skeleton, MUI and Ant Design are drawn by us, with care: the page's own cards and grid, and the right number of rows. Only the widths of the texts are guessed. **With enough patience they can match too**, page by page, until the page changes. So these three say more about drawing by hand than about the libraries.
+- dejabone's numbers are for a second visit. The first visit has a row of its own.
+- The browser ran without a graphics card. With one, moving shapes costs all of them less.
+- react-content-loader is not here: you draw each skeleton as an SVG, so its fit is the fit of your drawing.
+- Versions: boneyard-js 1.10.0, react-loading-skeleton 3.5.0, @mui/material 9.6.0, antd 6.7.5, react 19.3.1, chromium 159.0.8154.112.
+
+It is all in [`test/versus`](test/versus). Run it with `npm run versus`, and tell us if we used a tool wrongly.
+
+</details>
+
+**Works with**, tested on every change with the real packages, and not one warning is allowed: React (also server-rendered) · Preact · Vue · Svelte · custom elements · Ant Design · MUI · react-loading-skeleton
 
 ## Install
 
@@ -177,13 +251,15 @@ React (also server-rendered) · Preact · Vue · Svelte · custom elements · An
 <script src="/dejabone.js"></script>
 ```
 
-The file is [`docs/dejabone.head.js`](docs/dejabone.head.js) in this repository: copy it to your site as `dejabone.js`. With `npm install dejabone` it is `node_modules/dejabone/dist/dejabone.js`.
+The file is [`docs/dejabone.head.js`](docs/dejabone.head.js) in this repository: copy it to your site as `dejabone.js`.
 
 **Or one line at the top of your app:**
 
 ```js
 import "dejabone/auto";
 ```
+
+The package is not on npm yet. Until it is, build it from this repository: `npm install && npm run build && npm pack`, and install the file that makes.
 
 **Now it needs to know when something is loading.**
 
@@ -348,7 +424,7 @@ Only while a part is loading: it uses that box's `::before` and `::after`, and g
 ```sh
 npm install
 npx playwright install chromium
-npm test             # everything, about two minutes
+npm test             # everything, about four minutes
 npm run test:fuzz    # more random steps; FUZZ=7 takes other ones
 ```
 
@@ -357,14 +433,15 @@ Every push to `main` and every pull request runs all of it. A change that makes 
 | Test | What it holds us to |
 |---|---|
 | `accuracy` | Every shape within a pixel; light, dark and phone |
-| `compare` | The table of page jumps above |
+| `compare` | No page jumps, on laptop and phone, and the website's live score is right |
+| `versus` | The comparison with other tools, and that its numbers are still true |
 | `robust` | Every bug we ever found, and every way an app can say "loaded" |
 | `frameworks` | Every framework and library named above |
 | `fuzz` | 5,600 random steps |
 | `speed` | Time, memory and size |
 | `unit` | How a skeleton is chosen, and ten thousand pages |
 
-The website is `docs/`. `node scripts/gifs.mjs` films the GIFs again. To release, change the version in `package.json` and publish a GitHub release.
+The website is `docs/`. `node scripts/gifs.mjs` films the GIFs again, and `npm run versus` measures the comparison and draws its pictures. To release, change the version in `package.json` and publish a GitHub release.
 
 ## Licence
 

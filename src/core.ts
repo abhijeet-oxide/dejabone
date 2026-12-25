@@ -32,6 +32,8 @@ export interface Layout {
   b: string;
   /** its columns, see `sketch`: two layouts with the same ones are the same kind of page */
   z: string;
+  /** 1 when the window's end cut the drawing: there is more below it than was seen */
+  l?: number;
   /** what led to it, see `remember` */
   x?: string;
   /** what its cards are painted with, see `coats` */

@@ -11,12 +11,14 @@ const STRONG = ":not(#\\#):not(#\\#):not(#\\#)";
 const EASE = "cubic-bezier(.22,.8,.3,1)";
 
 /**
- * What never changes. Everything here can be themed with two variables, on :root or anywhere below:
+ * What never changes. Fading in is a filter, because breathing is an opacity: with both on the
+ * same property a browser draws every frame on the page's own thread.
+ * Everything here can be themed with two variables, on :root or anywhere below:
  *   --dejabone-color   the shapes (default: the text colour, thinned)
  *   --dejabone-light   the light that crosses them (default: the page's ground)
  */
 export const BASE = `
-@keyframes dejabone-in { from { opacity: 0 } }
+@keyframes dejabone-in { from { filter: opacity(0) } }
 @keyframes dejabone-breathe { to { opacity: .55 } }
 @keyframes dejabone-light { 0% { transform: translateX(-100%) } 60%, 100% { transform: translateX(100%) } }
 :where(.bone) {

@@ -78,6 +78,27 @@ test("a page that waits: one short look a second", async (t) => {
   await v.close();
 });
 
+test("what moves while a page waits is not redrawn by the page's own thread", async (t) => {
+  // With a real title in it the shapes breathe; without, a light crosses them. Neither may ask the page for a frame.
+  for (const [name, title] of [["breathe", "<h1>A real title</h1>"], ["light", ""]]) {
+    const v = await own(here, `moves-${name}`, `m.innerHTML = '${title}' + "<div class=bone></div>".repeat(3); await wait(W()); m.innerHTML = '${title}' + "<p>Some words that came</p>".repeat(9)`);
+    await v.go();
+    await v.learnt();
+    await v.go(6_000);
+    await v.page.waitForTimeout(1_500);
+    assert.ok(await v.bars() >= 9);
+    const cdp = await v.ctx.newCDPSession(v.page);
+    await cdp.send("Performance.enable");
+    const count = async () => (await cdp.send("Performance.getMetrics")).metrics.find((m) => m.name === "RecalcStyleCount").value;
+    const before = await count();
+    await v.page.waitForTimeout(2_000);
+    const frames = (await count()) - before;
+    t.diagnostic(`${name}: styles worked out ${frames} times in 2 seconds`);
+    assert.ok(frames < 15, `${name}: ${frames} times`);
+    await v.close();
+  }
+});
+
 test("a page that is busy without waiting costs next to nothing", async (t) => {
   const v = await own(here, "idle", `m.innerHTML = "<p>row</p>".repeat(5000); window.churn = async () => { const t = performance.now(); for (let i = 0; i < 100; i++) { const e = document.createElement("p"); e.textContent = i; m.append(e); m.children[i].className = "a" + i; await new Promise(requestAnimationFrame) } return performance.now() - t }`);
   await v.page.addInitScript(watch);

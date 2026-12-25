@@ -18,11 +18,12 @@
 <header class="band deep">
   <nav>
     <a class="mark" href="#top"><img src="logo.svg" alt="" width="34" height="34">dejabone</a>
-    <a href="#start">Get started</a><a href="#how">How it works</a><a href="#options">Options</a><a href="https://github.com/abhijeet-oxide/dejabone">GitHub</a>
+    <a href="#compared">Compared</a><a href="#how">How it works</a><a href="#start">Get started</a><a href="https://github.com/abhijeet-oxide/dejabone">GitHub</a>
   </nav>
   <div class="hero" id="top">
     <h1>Skeletons that remember your page</h1>
-    <p>Most loading skeletons are a guess, so the page jumps when the data comes. dejabone draws the page as it was on your last visit. You add it once, and there is nothing to design.</p>
+    <p>Most loading skeletons are a guess drawn by hand. dejabone looks at your real page, remembers where everything is, and shows exactly that next time it loads. You add one line, and there is nothing to design.</p>
+    <p class="cta"><a class="go" href="#start">Get started</a><a href="https://github.com/abhijeet-oxide/dejabone">See the code</a></p>
   </div>
   <svg class="echo" viewBox="-58 -56 110 106" aria-hidden="true"><defs><path id="bone" d="M-17 -5.5H17A8 8 0 1 1 29 -1.2A8 8 0 0 1 29 1.2A8 8 0 1 1 17 5.5H-17A8 8 0 1 1 -29 1.2A8 8 0 0 1 -29 -1.2A8 8 0 1 1 -17 -5.5Z"/></defs><g transform="translate(0 2) rotate(-28) scale(1.2)"><use href="#bone" y="-24" fill="#443f3b"/><use href="#bone" y="-12.5" fill="#5d5751"/><use href="#bone" y="0" fill="#8a8379"/><use href="#bone" y="13.5" fill="#efebe3"/></g></svg>
 </header>
@@ -34,28 +35,95 @@
     </div>
     <label><input type="checkbox" id="fewer"> Remove some data</label>
     <label><input type="checkbox" id="dark"> Dark app</label>
+    <label><input type="checkbox" id="lay"> Lay the shapes over the page</label>
     <button id="reload" class="go">Reload both</button>
   </div>
   <div class="panes">
-    <figure><figcaption>Usual skeleton <output id="shift0"></output></figcaption><div class="glass"><iframe title="The example app with a usual skeleton" id="f0"></iframe></div></figure>
-    <figure><figcaption>With dejabone <output id="shift1"></output></figcaption><div class="glass"><iframe title="The same app with dejabone" id="f1"></iframe></div></figure>
+    <figure><figcaption>Usual skeleton</figcaption><div class="glass"><iframe title="The example app with a usual skeleton" id="f0"></iframe><div class="over" id="laid0"></div></div><div class="score" aria-live="polite"><output id="fit0"></output><span id="grew0"></span><i id="meter0"></i></div></figure>
+    <figure><figcaption>With dejabone</figcaption><div class="glass"><iframe title="The same app with dejabone" id="f1"></iframe><div class="over" id="laid1"></div></div><div class="score" aria-live="polite"><output id="fit1"></output><span id="grew1"></span><i id="meter1"></i></div></figure>
   </div>
-  <p class="note">Both panes are the same made-up app with made-up data, really reloading. “Moved” is the layout shift your browser measured; lower is better.</p>
+  <p class="note">Both are the same made-up app, really reloading in your browser. “In place” counts the lines, pictures and buttons that had a shape of their own size, within 8 pixels of where they came to stand.</p>
 </section>
 
 <main>
+<section class="band" id="compared">
+  <h2>Next to other tools</h2>
+  <p class="lead">One dashboard, loading for a person with a shorter list than the skeletons were made with. This is what each tool showed while it waited.</p>
+  <div class="shots">
+    <figure class="real"><img src="vs/page.png" width="800" height="500" loading="lazy" alt="The finished dashboard: four cards, a table of three orders, a list of best sellers"><figcaption>The page that came</figcaption></figure>
+<!-- shots -->
+    <figure class="own"><img src="vs/dejabone.png" width="800" height="500" loading="lazy" alt="The dashboard's skeleton, by dejabone"><figcaption>dejabone <span>45 of 45 in place</span></figcaption></figure>
+    <figure><img src="vs/boneyard.png" width="800" height="500" loading="lazy" alt="The dashboard's skeleton, by boneyard"><figcaption>boneyard <span>2 of 45 in place</span></figcaption></figure>
+    <figure><img src="vs/react-loading-skeleton.png" width="800" height="500" loading="lazy" alt="The dashboard's skeleton, by react-loading-skeleton"><figcaption>react-loading-skeleton <span>2 of 45 in place</span></figcaption></figure>
+    <figure><img src="vs/mui.png" width="800" height="500" loading="lazy" alt="The dashboard's skeleton, by MUI"><figcaption>MUI <span>2 of 45 in place</span></figcaption></figure>
+    <figure><img src="vs/antd.png" width="800" height="500" loading="lazy" alt="The dashboard's skeleton, by Ant Design"><figcaption>Ant Design <span>1 of 45 in place</span></figcaption></figure>
+<!-- /shots -->
+  </div>
+  <div class="wide"><table class="versus">
+<!-- versus -->
+<thead><tr><th></th><th scope="col">dejabone</th><th scope="col">boneyard</th><th scope="col">react-loading-skeleton</th><th scope="col">MUI</th><th scope="col">Ant Design</th></tr></thead>
+<tbody>
+<tr><td>Shapes in the right place<small>same data as the skeleton was made with</small></td><td class="best">100%</td><td>63%</td><td>15%</td><td>21%</td><td>17%</td></tr>
+<tr><td>Shapes in the right place<small>a person with a shorter list</small></td><td class="best">100%</td><td>39%</td><td>13%</td><td>18%</td><td>17%</td></tr>
+<tr><td>Shapes in the right place<small>the data changed since the last visit</small></td><td class="best">50%</td><td>39%</td><td>13%</td><td>18%</td><td>17%</td></tr>
+<tr><td>Shapes in the right place<small>the very first visit</small></td><td>0%</td><td class="best">63%</td><td>15%</td><td>21%</td><td>17%</td></tr>
+<tr><td>Page height is wrong by<small>a person with a shorter list, on average</small></td><td class="best">0 px</td><td>179 px</td><td>173 px</td><td>152 px</td><td>157 px</td></tr>
+<tr><td>Size<small>compressed, added to a React app</small></td><td>15.6 kB</td><td>6.8 kB</td><td class="best">1.9 kB</td><td>31.2 kB</td><td>50.4 kB</td></tr>
+<tr><td>Elements in the page for it<small>while it waits</small></td><td class="best">1</td><td>47</td><td>191</td><td>99</td><td>179</td></tr>
+<tr><td>Skeleton is on screen after<small>processor slowed four times</small></td><td class="best">100 ms</td><td class="best">96 ms</td><td>132 ms</td><td>128 ms</td><td>176 ms</td></tr>
+<tr><td>Work on the page's own thread<small>in three seconds of waiting</small></td><td>23 ms</td><td class="best">20 ms</td><td>32 ms</td><td class="best">18 ms</td><td>316 ms</td></tr>
+<tr><td>Work of the whole browser<small>in three seconds of waiting, no graphics card</small></td><td>1,100 ms</td><td>950 ms</td><td>810 ms</td><td class="best">670 ms</td><td>1,660 ms</td></tr>
+<tr><td>What you do for each page</td><td>Nothing</td><td>Wrap it, and run a command after each change</td><td>Draw it by hand</td><td>Draw it by hand</td><td>Draw it by hand</td></tr>
+<tr><td>Works with</td><td>React, Preact, Vue, Svelte, plain HTML</td><td>React, Preact, Vue, Svelte, Angular, React Native</td><td>React</td><td>React</td><td>React</td></tr>
+</tbody>
+<!-- /versus -->
+  </table></div>
+  <p class="note">● best, or as good as the best. dejabone's numbers are for a second visit; the first has its own row.</p>
+  <div class="two fair">
+    <div><h3>Where another tool is the better choice</h3>
+      <p><b>The very first visit.</b> boneyard's shapes come with your app, so they are there from the start. dejabone has nothing to remember yet and shows your own placeholder, unless you ship a seed.</p>
+      <p><b>The smallest download.</b> react-loading-skeleton is a small fraction of the size.</p>
+      <p><b>React Native.</b> boneyard has it. dejabone is for browsers only.</p></div>
+    <div><h3>How this was measured</h3>
+      <p>Three pages on two laptops and a phone, in Chromium. Every tool was used as its documentation says. The hand-drawn ones have the page's own cards, grid and number of rows; only the text widths are guessed. With enough patience they can match too, page by page, until the page changes.</p>
+      <p>The test is <a href="https://github.com/abhijeet-oxide/dejabone/tree/main/test/versus">in the repository</a>. Run it yourself with <code>npm run versus</code>.</p></div>
+  </div>
+</section>
+
+<section class="band how" id="how">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="p" x="8" y="8" width="224" height="114" rx="12"/><circle class="a" cx="40" cy="42" r="16"/><path class="i" d="M68 34h92M68 50h60M24 78h192M24 96h140"/></svg><h3>It looks</h3><p>Your page has loaded and gone quiet. It measures every line, picture, button and card on the screen.</p></li>
+    <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="d" x="8" y="8" width="224" height="114" rx="12"/><text x="28" y="40">circle  24  26  32</text><text x="28" y="62">line    68  30  92</text><text x="28" y="84">line    68  46  60</text><text x="28" y="106">line    24  74 192</text></svg><h3>It remembers</h3><p>Places, sizes and card colours, in the browser's own storage. One to three kilobytes a page. No words, and addresses only as short codes.</p></li>
+    <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="p" x="8" y="8" width="224" height="114" rx="12"/><circle class="g" cx="40" cy="42" r="16"/><path class="b" d="M68 34h92M68 50h60M24 78h192M24 96h140"/></svg><h3>It draws</h3><p>Next time that page waits, the shapes stand where the real page will be. Data shows the moment it arrives, and the shapes fade.</p></li>
+  </ol>
+  <div class="two">
+    <div><h3>Which skeleton does it draw?</h3>
+      <p>It asks four questions. The first yes decides.</p>
+      <ol class="ask">
+        <li><b>This same address?</b> Its own shapes from last time.</li>
+        <li><b>Several, like tabs or steps?</b> The one this same click led to last time.</li>
+        <li><b>Only pages like it?</b> The most typical one: lay them all on top of each other, and take the one that overlaps most with the rest.</li>
+        <li><b>Nothing like it yet?</b> Your own placeholder, and it learns.</li>
+      </ol></div>
+    <div><h3>Why can it not break the page?</h3>
+      <p>Other tools put grey boxes into your page. dejabone draws one picture, through a stylesheet that is not part of your document. It adds no element, so React finds nothing strange and a click goes to what is really there.</p>
+      <p>One bad visit does not fool it either. If a good page turns into “Something went wrong”, it keeps the good one. A poorer page has to come twice before it is believed.</p></div>
+  </div>
+</section>
+
 <section class="band" id="start">
   <h2>Get started</h2>
   <div class="two">
     <div>
-      <h3>1. Install it</h3>
-      <pre><code>npm install dejabone</code></pre>
-      <h3>2. Import it once, first thing in your app</h3>
-      <pre><code>import "dejabone/auto";</code></pre>
-      <p>That is all. It works with React, Vue, Svelte or plain HTML, because it reads the page and not your code.</p>
-      <h3>Or as a script, first in the head</h3>
+      <h3>1. Take one file</h3>
+      <p>Save <a href="https://raw.githubusercontent.com/abhijeet-oxide/dejabone/main/docs/dejabone.head.js">dejabone.head.js</a> beside your own files, as <code>dejabone.js</code>.</p>
+      <h3>2. Load it first, in the head</h3>
       <pre><code>&lt;script src="/dejabone.js"&gt;&lt;/script&gt;</code></pre>
-      <p>This is the faster way: it draws the page while your app's own code is still downloading. The file is <code>dist/dejabone.js</code> in the package.</p>
+      <p>That is all. It works with React, Vue, Svelte or plain HTML, because it reads the page and not your code. Being first, it can draw the page while your app's own code is still downloading.</p>
+      <h3>Or from your bundle</h3>
+      <p>The package is not on npm yet. Build it from the repository, and then import it once, first thing in your app:</p>
+      <pre><code>import "dejabone/auto";</code></pre>
     </div>
     <div>
       <h3>Which skeletons it sees</h3>
@@ -68,15 +136,6 @@
 dejabone({ classes: ["my-skeleton"] });</code></pre>
     </div>
   </div>
-</section>
-
-<section class="band how" id="how">
-  <h2>How it works</h2>
-  <ol>
-    <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="p" x="8" y="8" width="224" height="114" rx="12"/><circle class="a" cx="40" cy="42" r="16"/><path class="i" d="M68 34h92M68 50h60M24 78h192M24 96h140"/></svg><h3>It looks</h3><p>When your page has loaded and gone quiet, it measures every line, picture, button and card.</p></li>
-    <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="d" x="8" y="8" width="224" height="114" rx="12"/><path class="t" d="M26 40h70M26 62h112M26 84h46M112 40h30M156 62h52M86 84h84"/></svg><h3>It remembers</h3><p>Only the shapes and card colours, in the browser's own storage. One to three kilobytes a page, with no text, and addresses only as short hashes.</p></li>
-    <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="p" x="8" y="8" width="224" height="114" rx="12"/><circle class="g" cx="40" cy="42" r="16"/><path class="b" d="M68 34h92M68 50h60M24 78h192M24 96h140"/></svg><h3>It draws</h3><p>Next time that page waits, those shapes stand where the real page will be. Rows that are gone glide closed.</p></li>
-  </ol>
 </section>
 
 <section class="band" id="expect">
@@ -95,12 +154,12 @@ dejabone({ classes: ["my-skeleton"] });</code></pre>
 </section>
 
 <section class="band deep figures">
-  <h2>Light enough to forget</h2>
+  <h2>What it costs</h2>
   <dl>
-    <div><dt>15 kB</dt><dd>of compressed script, and no dependencies</dd></div>
+    <div><dt>16 kB</dt><dd>of compressed script, and no dependencies</dd></div>
     <div><dt>64,000</dt><dd>characters stored at most. Old pages go by themselves, all of them after 30 days unused</dd></div>
-    <div><dt>10 ms</dt><dd>to learn a page on a slow processor, with 30 rows or with 10,000</dd></div>
-    <div><dt>0</dt><dd>elements added to your page. The skeleton is one stylesheet outside it, so it can never block a click</dd></div>
+    <div><dt>25 ms</dt><dd>at most to learn a page on a slowed processor, with 30 rows or with 10,000</dd></div>
+    <div><dt>0</dt><dd>elements added to your page, so a skeleton can never block a click</dd></div>
   </dl>
 </section>
 
@@ -152,6 +211,6 @@ forget();     // forget every page</code></pre>
 </main>
 
 <footer class="band deep"><p>dejabone is free and open source, under the MIT licence.</p><p><a href="https://github.com/abhijeet-oxide/dejabone">GitHub</a> <a href="https://github.com/abhijeet-oxide/dejabone/issues">Report a problem</a></p></footer>
-<script src="site.js"></script>
+<script type="module" src="site.js"></script>
 </body>
 </html>

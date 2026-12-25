@@ -279,6 +279,8 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     // The bar for scrolling keeps its width, or the page would be laid out for another one.
     if (locked) css += `${selector(locked)}{overflow:hidden!important}${gutter ? `${locked === doc.body ? "html" : selector(locked)}{scrollbar-gutter:stable!important}` : ""}`;
     for (const el of between) if (el.isConnected) css += none(selector(el));
+    // It has come in. Were the page to lose it for a moment, it must not come in again.
+    if (performance.now() - startedAt > HOLD_MS + 300) css = css.replace(/dejabone-in [^,}]*,?/g, "");
     if (css !== applied) sheet.replaceSync((applied = css));
   };
   const stage = (el: Element, free: boolean, more = "") => `${selector(el)}{isolation:isolate!important;${free ? "position:relative!important;" : ""}${more}}`;
@@ -343,7 +345,8 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       const bottom = Math.min(total, Math.ceil(to + vh / 2));
       let bones = fit(layout, rect.width);
       const stored = Math.max(0, ...bones.map((b) => b[2] + b[4]));
-      if (bottom > stored + ROW) bones = extend(bones, bottom, top);
+      // Only what the window cut goes on. A list that was seen to its end has ended.
+      if (layout.l && bottom > stored + ROW) bones = extend(bones, bottom, top);
       bones = bones.filter((b) => b[2] < bottom && b[2] + b[4] > top);
 
       // Data that landed is never drawn over: where it is not quite what was
@@ -649,6 +652,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       const bones = leaves.map((l) => l.bone);
       return { k: "", u: key, s: "0", e, w: 0, h: 0, c: 0, t, b: pack(bones), z: sketch(bones), f: coats(leaves, behind(ground)), ...more };
     };
+    const cut = (el: Element) => el.scrollHeight > depth && { l: 1 };
     // The query may have been written while it loaded; another path is another page.
     if (page === place()[0]) {
       const seen = [...targets].filter(([el]) => el.isConnected).slice(0, MAX_REGIONS);
@@ -657,14 +661,14 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
         if (!r.width || !r.height) continue;
         const h = Math.round(r.height * 100) / 100;
         // The same height empty and full: the page sets it, so it is not held.
-        const l = make(look(el, depth), el, { k: hash(path), s: String(count), w: Math.round(r.width), h: Math.abs(h - height) < 1 ? 0 : h, c: el.scrollHeight, g: gaps(el) });
+        const l = make(look(el, depth), el, { k: hash(path), s: String(count), w: Math.round(r.width), h: Math.abs(h - height) < 1 ? 0 : h, c: el.scrollHeight, g: gaps(el), ...cut(el) });
         if (!l) continue;
         made.push([l, x]);
         shown.set(l.k, hash(l.z));
       }
       for (const l of notices(seen)) made.push([l, "~"]);
       if (starts && !win.scrollY && doc.body) {
-        const l = make(look(doc.body, depth, { from: { left: 0, top: 0 } }), doc.body, { k: WINDOW, w: win.innerWidth });
+        const l = make(look(doc.body, depth, { from: { left: 0, top: 0 } }), doc.body, { k: WINDOW, w: win.innerWidth, ...cut(root) });
         if (l) made.push([l, "~"]);
       }
     }
@@ -798,6 +802,9 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
 
   const sweep = (records: MutationRecord[], again = false, bars = found(records)) => {
     batch++;
+    // Boxes are found by their number among their siblings. Where that changed, the rules are put right
+    // before anything is asked of the page, or what moves in them would start again.
+    if (regions.size) apply();
     // A new page: what the last one was waiting for is no longer coming.
     if (watched.size && place()[0] !== page) {
       for (const bar of watched.keys()) bars.add(bar);

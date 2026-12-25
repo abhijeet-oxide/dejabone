@@ -22,6 +22,9 @@ nav a { text-decoration: none; padding: 10px 0 } nav a:hover { text-decoration: 
 .mark img { border-radius: 9px; width: 40px; height: 40px }
 .hero { padding-top: clamp(36px, 5vw, 70px) }
 .hero p { font-size: 19px; margin-top: 20px; max-width: 34em }
+.hero .cta { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin-top: 26px }
+.cta .go { background: var(--bone); color: var(--deep); text-decoration: none; font-weight: 600; padding: 11px 22px; border-radius: 99px }
+.cta .go:hover { background: #fff }
 @media (min-width: 821px) { .hero h1, .hero p { max-width: 58% } }
 
 .demo { position: relative; margin-top: -180px; padding-inline: max(3vw, 14px, (100vw - 1400px) / 2) }
@@ -36,7 +39,13 @@ nav a { text-decoration: none; padding: 10px 0 } nav a:hover { text-decoration: 
 .panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 24px) }
 figure { margin: 0 }
 figcaption { background: #4a4642; color: var(--bone); font-weight: 600; padding: 10px 18px; border-radius: 14px 14px 0 0; display: flex; justify-content: space-between; gap: 12px }
-output { font-weight: 400; font-variant-numeric: tabular-nums }
+.score { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 14px 2px 0; min-height: 62px }
+.score output { font: 700 24px Gabarito, system-ui, sans-serif }
+.score span { color: var(--dim) }
+.score i { flex-basis: 100%; height: 6px; border-radius: 9px; background: linear-gradient(var(--ink) 0 0) 0 / calc(var(--share, 0) * 100%) 100% no-repeat var(--ash); transition: background-size .5s cubic-bezier(.22, .8, .3, 1) }
+.over { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s }
+.laid .over { opacity: 1 }
+.over svg { width: 100%; display: block } .over rect { fill: rgb(196 62 40 / .16); stroke: #c43e28; stroke-width: 1.5; vector-effect: non-scaling-stroke }
 .glass { position: relative; overflow: hidden; aspect-ratio: 1100 / 760; background: #f4f5f7; border-radius: 0 0 14px 14px; box-shadow: 0 18px 50px rgb(35 33 30 / .3) }
 .glass iframe { position: absolute; top: 0; left: 0; width: 1100px; height: 760px; border: 0; transform-origin: 0 0 }
 .note { color: var(--dim); font-size: 15px; margin: 18px 0 0; max-width: none }
@@ -50,12 +59,36 @@ pre:hover .copy, .copy:focus-visible { opacity: 1 }
 @media (hover: none) { .copy { opacity: 1 } pre { padding-top: 56px } }
 
 .how { background: var(--ash) }
-.how ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 4vw, 52px) }
+.how .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 4vw, 52px) }
 .how svg { width: 100%; display: block; fill: none; stroke-width: 9; stroke-linecap: round }
 .how .p { fill: light-dark(#f3f1ed, #35322d) } .how .d { fill: var(--deep) }
 .how .a { fill: light-dark(#8d867b, #a49d91) } .how .i { stroke: var(--ink) }
 .how .t { stroke: var(--bone); stroke-width: 6 }
+.how svg text { font: 13px ui-monospace, "SF Mono", Menlo, Consolas, monospace; fill: var(--bone); white-space: pre }
+.how .two { margin-top: 48px }
+.fair { margin-top: 44px }
+.wide + .note { margin-top: -30px }
+.versus :is(th, td):nth-child(3) { padding-left: 20px }
+.ask { list-style: none; counter-reset: n; padding: 0; margin: 20px 0 0 }
+.ask li { counter-increment: n; position: relative; padding: 4px 0 20px 48px }
+.ask li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--ash); font-weight: 600; font-size: 15px }
+.ask li:not(:last-child)::after { content: ""; position: absolute; left: 15px; top: 37px; bottom: 5px; width: 2px; background: var(--dim); opacity: .35 }
+.ask b { display: block }
 .how .g { fill: light-dark(#cfc9be, #5a554d) } .how .b { stroke: light-dark(#cfc9be, #5a554d) }
+
+.lead { font-size: 19px; margin-bottom: 28px }
+.shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px clamp(14px, 2vw, 26px) }
+.shots img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line) }
+.shots figcaption { background: none; color: var(--ink); padding: 10px 2px 0; border-radius: 0 }
+.shots figcaption span { font-weight: 400; color: var(--dim); font-variant-numeric: tabular-nums }
+.shots .own img { outline: 3px solid var(--ink); outline-offset: 2px; border-color: transparent }
+.wide { overflow-x: auto; margin: 44px 0 }
+.versus { min-width: 900px; font-variant-numeric: tabular-nums }
+.versus td:first-child { width: 27% }
+.versus small { display: block; font-weight: 400; color: var(--dim); font-size: 14px }
+.versus :is(th, td):nth-child(2) { background: var(--ash); padding-left: 16px; color: var(--ink) }
+.versus td:nth-child(2) { font-weight: 600 }
+.versus .best::after { content: " ●"; font-size: 9px; vertical-align: 2px; color: var(--dim) }
 
 table { width: 100%; border-collapse: collapse }
 th { text-align: left; font-weight: 600; color: var(--dim); padding: 0 20px 10px 0 }
@@ -69,7 +102,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 footer.band { padding-block: 34px } footer p { margin: 0 } footer a { margin-left: 18px } footer a:first-child { margin-left: 0 }
 
 @media (max-width: 820px) {
-  .panes, .two, .how ol { grid-template-columns: minmax(0, 1fr) }
+  .panes, .two, .how .steps { grid-template-columns: minmax(0, 1fr) }
   dl { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .how svg { max-width: 300px }
   .bar .go { margin-left: 0 }
@@ -78,5 +111,6 @@ footer.band { padding-block: 34px } footer p { margin: 0 } footer a { margin-lef
   .echo { display: none }
   .demo { margin-top: -190px }
 }
-@media (max-width: 560px) { header.band { padding-bottom: 250px } .demo { margin-top: -230px } thead { display: none } tr { display: block; border-top: 1px solid var(--line); padding: 12px 0 } td { display: block; border: 0; padding: 2px 0 } td:first-child { width: auto } }
+@media (max-width: 820px) { .shots { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 560px) { .shots { grid-template-columns: minmax(0, 1fr) } header.band { padding-bottom: 250px } .demo { margin-top: -230px } .stack thead { display: none } .stack tr { display: block; border-top: 1px solid var(--line); padding: 12px 0 } .stack td { display: block; border: 0; padding: 2px 0 } .stack td:first-child { width: auto } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }

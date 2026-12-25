@@ -54,21 +54,25 @@
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "npm run typecheck && npm run build && npm run test:page && npm run test:speed",
+    "test": "npm run typecheck && npm run build && npm run test:page && npm run test:versus && npm run test:speed",
     "prepublishOnly": "npm test",
     "test:page": "node --test --test-concurrency=3 test/unit.test.mjs test/accuracy.test.mjs test/compare.test.mjs test/robust.test.mjs test/frameworks.test.mjs test/fuzz.test.mjs",
     "test:fuzz": "ROUNDS=14 node --test test/fuzz.test.mjs",
-    "test:speed": "node --test test/speed.test.mjs"
+    "test:speed": "node --test test/speed.test.mjs",
+    "test:versus": "node --test test/versus.test.mjs",
+    "versus": "npm run build && node scripts/versus.mjs && node scripts/figures.mjs"
   },
   "devDependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/material": "^9.6.0",
     "antd": "^6.7.5",
+    "boneyard-js": "^1.10.0",
     "esbuild": "^0.28.2",
     "playwright": "1.63.0",
     "preact": "^11.3.0",
     "react": "^19.3.1",
+    "react-content-loader": "^7.1.2",
     "react-dom": "^19.3.1",
     "react-loading-skeleton": "^3.5.0",
     "svelte": "^5.63.0",

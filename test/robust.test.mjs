@@ -586,4 +586,58 @@ describe("robust", { concurrency: 4 }, () => {
     assert.deepEqual([await seen("compact"), await seen("compact"), await seen("")], [0, 3, 3]);
     await v.close();
   });
+
+  it("a list that ended above the window's end is not carried on, and one the window cut is", async () => {
+    // Its own height, a page's (the window's), and the whole page as one: each knows its end in another way.
+    const row = (i) => `<p style="height:40px;margin:0 0 10px">Row ${i}, about like the others</p>`;
+    for (const [name, style, wrap] of [["own", "padding-bottom:120px"], ["tall", "min-height:95vh"], ["page", "min-height:95vh", true]]) {
+      for (const [rows, tall] of [[8, 700], [60, 700]]) {
+        const list = Array.from({ length: rows }, (_, i) => row(i)).join("");
+        const v = await own(here, `ends-${name}-${rows}`, `
+          const show = (x) => { ${wrap ? `m.innerHTML = '<section style="${style}">' + x + '</section>'` : `m.style.cssText = "${style}"; m.innerHTML = x`} };
+          show(${JSON.stringify(B)}); await wait(W()); show(${JSON.stringify(list)})`);
+        await v.go();
+        await v.learnt();
+        await v.page.setViewportSize({ width: 1000, height: tall + 300 });
+        await v.go(1_500);
+        await v.page.waitForTimeout(700);
+        const { bars } = await v.picture();
+        assert.ok(rows === 8 ? bars.length === 8 : bars.length > 18, `${name}: ${bars.length} shapes for ${rows} rows`);
+        await v.close();
+      }
+    }
+  });
+
+  // Boxes are found by their number among their siblings, and a card above changes the number.
+  for (const [name, read] of [["", ""], [", also where the app reads the layout itself", "m.offsetHeight;"]]) {
+    it(`what still waits does not blink when something lands above it${name}`, async () => {
+      const v = await own(here, `blink${read.length}`, `
+        const text = "<p>Real text number one</p><p>Real text number two</p>";
+        m.innerHTML = '<section id=a>${B}</section><section id=z>${B}</section>';
+        await wait(W() * .6); a.innerHTML = text;
+        const card = document.createElement("div"); card.innerHTML = "<h1>A notice</h1>"; m.prepend(card); ${read}
+        await wait(W() * .4); z.innerHTML = text; window.over = true`);
+      await v.page.addInitScript(() => {
+        window.seen = [];
+        const look = () => {
+          const z = document.querySelector("#z");
+          const css = z && getComputedStyle(z, "::after");
+          if (z && !window.over) window.seen.push(css.backgroundImage.startsWith("url") ? Number(css.opacity) * Number(/opacity\((.+)\)/.exec(css.filter)?.[1] ?? 1) : 0);
+          requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      });
+      await v.go();
+      await v.learnt();
+      await v.go(2_000);
+      await v.page.waitForTimeout(2_600);
+      const seen = await v.page.evaluate(() => window.seen);
+      const from = seen.indexOf(1);
+      assert.ok(from > 0 && seen.length - from > 40, `${from} of ${seen.length}`);
+      // One look may fall between the app's change and our answer to it, in the same frame: that is never painted.
+      const less = seen.slice(from).filter((o) => o < 1);
+      assert.ok(less.length <= 1, `${less.length} frames without all of it`);
+      await v.close();
+    });
+  }
 });

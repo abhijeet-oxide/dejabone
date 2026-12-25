@@ -99,7 +99,7 @@ export interface Look {
   top: number;
   width: number;
   height: number;
-  /** ms until it may appear; below 0 it is there already, in place of one that was */
+  /** ms until it may appear; below 0 it has begun to, and 240 later it is there */
   delay: number;
   /** ms until the light is lit: every region has the same clock, so one light crosses the page */
   light: number;
@@ -124,8 +124,7 @@ export function rules(at: string, l: Look): string {
   const shapes = l.plain
     ? `background:${inkColor(l.tone)};clip-path:path("${outline(bars.map(([k, x, y, w, h, r]) => [k, x, y - l.top, w, h, r]))}")`
     : `background:${picture(l.sheets, l.tone, l.top, l.width, l.height)} 0 0/${l.width}px ${l.height}px no-repeat`;
-  const moves = [];
-  if (l.delay >= 0) moves.push(`dejabone-in .24s ease-out ${l.delay}ms backwards`);
+  const moves = [`dejabone-in .24s ease-out ${l.delay}ms backwards`];
   const breathe = l.live || l.plain;
   if (!l.still && breathe) moves.push(`dejabone-breathe 1.1s ease-in-out ${l.light}ms infinite alternate`);
   let out = `${at}${STRONG}::after{${box}top:${l.top}px;width:${l.width}px;height:${l.height}px;${shapes};animation:${moves.join() || "none"}}`;

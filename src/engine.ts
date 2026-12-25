@@ -538,7 +538,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
 
   /** Shapes leave over the page that came, all of them as one, and in the same light step. */
   const depart = (gone: Gone[]) => {
-    if (still() || performance.now() - startedAt <= hold) return;
+    if (still() || performance.now() - startedAt <= hold + FADE_MS) return;
     const vh = win.innerHeight;
     const [a, b]: [Bone[], Bone[]] = [[], []];
     let moved = false;

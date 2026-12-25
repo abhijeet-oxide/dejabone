@@ -1,9 +1,11 @@
 // Apps do things nobody thought of. So: thousands of random steps, and two
 // promises that must hold after each of them, whatever they were.
+// FUZZ=<n> takes other steps, ROUNDS=<n> more of them: CI takes 5,600 on every change.
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 import { open, own } from "./browser.mjs";
 
+const rounds = Number(process.env.ROUNDS ?? 10);
 const here = await open();
 after(() => here.close());
 const app = `
@@ -64,10 +66,10 @@ describe("fuzz", { concurrency: 4 }, () => {
       const v = await own(here, "fuzz", app, { path: "/fuzz/0", body: "<main id=m></main>", head: "<style>.dark{background:#111;color:#eee}</style>" });
       await v.go();
       await v.page.waitForFunction(() => window.fuzz);
-      const got = await v.page.evaluate((from) => fuzz(from, 10), 1 + (i + Number(process.env.FUZZ ?? 0)) * 1_000);
+      const got = await v.page.evaluate((from) => fuzz(...from), [1 + (i + Number(process.env.FUZZ ?? 0)) * 1_000, rounds]);
       assert.equal(got.bad, undefined, JSON.stringify(got, null, 1));
-      t.diagnostic(`250 steps, ${got.skeletons} of them with a skeleton on screen`);
-      assert.ok(got.skeletons > 25, "or it would prove nothing");
+      t.diagnostic(`${rounds * 25} steps, ${got.skeletons} of them with a skeleton on screen`);
+      assert.ok(got.skeletons > rounds * 2.5, "or it would prove nothing");
       assert.deepEqual(v.errors, []);
       await v.close();
     });

@@ -19,3 +19,22 @@ jobs:
       - run: npm test
       # The website serves its own copy of the library.
       - run: git diff --exit-code docs/dejabone.js docs/dejabone.head.js
+  # The same number of random steps a release was tested with: 4 x 1,400.
+  random:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [0, 50, 500, 5000]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:fuzz
+        env:
+          FUZZ: ${{ matrix.from }}

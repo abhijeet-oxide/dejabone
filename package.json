@@ -56,7 +56,8 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run typecheck && npm run build && npm run test:page && npm run test:speed",
     "prepublishOnly": "npm test",
-    "test:page": "node --test --test-concurrency=3 test/unit.test.mjs test/accuracy.test.mjs test/robust.test.mjs test/frameworks.test.mjs test/fuzz.test.mjs",
+    "test:page": "node --test --test-concurrency=3 test/unit.test.mjs test/accuracy.test.mjs test/compare.test.mjs test/robust.test.mjs test/frameworks.test.mjs test/fuzz.test.mjs",
+    "test:fuzz": "ROUNDS=14 node --test test/fuzz.test.mjs",
     "test:speed": "node --test test/speed.test.mjs"
   },
   "devDependencies": {

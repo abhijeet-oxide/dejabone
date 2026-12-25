@@ -83,6 +83,8 @@ interface Card {
   room: number;
   /** the width it gives its parent, which can make a row wrap */
   wide?: number;
+  /** what follows it on its line, and the margin that keeps it from standing where the card will */
+  follows?: [Element, number];
   /** how much there is now of what `layout.m` says there will be */
   space: () => number;
   /** and before anything was held */
@@ -282,6 +284,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     const rooms = new Map<Element, Card[]>();
     for (const c of cards) {
       if (c.room > 0) css += `${selector(c.by)}{${c.as}:${c.room}px!important${c.wide ? `;min-width:${c.wide}px!important` : ""}${c.trail ? `;margin-bottom:${c.trail}px!important` : ""}}`;
+      if (c.follows) css += `${selector(c.follows[0])}{margin-inline-start:${c.follows[1]}px!important}`;
       rooms.set(c.parent, [...(rooms.get(c.parent) ?? []), c]);
     }
     for (const [el, all] of rooms) {
@@ -587,13 +590,22 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       const space = () => (beside ? parent.getBoundingClientRect().height : apart(parent, above, below));
       const was = space();
       const room = beside ? layout.m! : px(getComputedStyle(by).getPropertyValue(as)) + layout.m! - was;
-      const card: Card = { layout, parent, free: isFree(parent), by, as, room, wide: beside ? widthOf(parent, layout.w) : undefined, space, was, bones: fit(layout, layout.w), tone: toneOf(parent) };
+      const follows: Card["follows"] = below && layout.n != null ? [below, 0] : undefined;
+      const card: Card = { layout, parent, free: isFree(parent), by, as, room, wide: beside && !follows ? widthOf(parent, layout.w) : undefined, follows, space, was, bones: fit(layout, layout.w), tone: toneOf(parent) };
       cards.add(card);
     }
     if (!cards.size) return;
     // Margins may have run into each other, and the page may have put a placeholder of its own
     // where a card is expected: so what came of it is read, and put right.
     apply();
+    // Beside something, the room is made where the card goes. How much that is depends on how the row
+    // is packed, so it is read, one card after the other: each moves what follows it.
+    for (const { follows, parent, layout } of cards) {
+      if (follows) {
+        follows[1] += layout.n! - lead(parent, follows[0]);
+        apply();
+      }
+    }
     const leaks: Card[] = [];
     for (const [card, now] of [...cards].map((c) => [c, c.space()] as const)) {
       const off = card.layout.m! - now;
@@ -612,11 +624,27 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       const own = card.room - card.layout.m! + card.was;
       Object.assign(card, { by: card.parent, as: "padding-bottom", room: Math.max(0, px(css.paddingBottom) + card.layout.m! - card.was - own), trail: Math.max(own, px(css.marginBottom)) });
     }
+    // Whatever was learnt, a shape never stands where something real does: the row is another one now.
+    // Its place is given up for this wait, and what stood there goes back.
+    for (const card of cards) {
+      if (card.layout.s !== "1") continue;
+      const real = look(card.parent, win.innerHeight);
+      // A box is a pixel wider all round than what is in it, and things in a row may stand side by side.
+      if (card.bones.length && !card.bones.some(([k, x, y, w, h, r]) => real.some((l) => isBar(l.bone) && touch([k, x + 2, y + 2, w - 4, h - 4, r], l.box)))) continue;
+      cards.delete(card);
+      settled.add(card.parent);
+      apply();
+    }
   };
   /** What to say for `el` to be this wide inside its borders. */
   const widthOf = (el: Element, inside: number) => {
     const css = getComputedStyle(el);
     return css.boxSizing === "border-box" ? inside + px(css.borderLeftWidth) + px(css.borderRightWidth) : inside - px(css.paddingLeft) - px(css.paddingRight);
+  };
+  /** How far into `parent` this child starts, on the side that lines start on. */
+  const lead = (parent: Element, el: Element) => {
+    const [box, r] = [inner(parent), el.getBoundingClientRect()];
+    return getComputedStyle(parent).direction === "rtl" ? box.left + parent.clientWidth - r.right : r.left - box.left;
   };
   /** From the bottom of what is above to the top of what is below; the parent's own edges where there is nothing. */
   const apart = (parent: Element, above?: Element, below?: Element): number => {
@@ -738,12 +766,13 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       if (!above && !below && known.some(([o]) => o === parent)) continue;
       const [top, bottom] = [first.getBoundingClientRect().top, Math.max(...row.map((r) => r.getBoundingClientRect().bottom))];
       // Beside something, or alone in a place kept for it, it pushes nothing down; but it can make what holds it taller.
-      const beside = (!above && !below) || (above && above.getBoundingClientRect().bottom > top + 1) || (below && below.getBoundingClientRect().top < bottom - 1);
+      const level = below && below.getBoundingClientRect().top < bottom - 1;
+      const beside = (!above && !below) || (above && above.getBoundingClientRect().bottom > top + 1) || level;
       const m = beside ? parent.getBoundingClientRect().height : apart(parent, above, below);
       const leaves = row.flatMap((el) => look(el, win.innerHeight, { self: true, from: inner(parent) }));
       if (!leaves.length) continue;
       const bones = leaves.map((l) => l.bone);
-      out.push({ k: segment(first), u: key, s: beside ? "1" : "0", e: env(), w: parent.clientWidth, h: Math.round(bottom - top), c: win.innerWidth, t: today(), b: pack(bones), z: sketch(bones), f: coats(leaves, behind(parent)), p: before.get(parent)?.path || pathOf(parent), a: above && segment(above), q: below && segment(below), m: Math.round(m * 100) / 100 });
+      out.push({ k: segment(first), u: key, s: beside ? "1" : "0", e: env(), w: parent.clientWidth, h: Math.round(bottom - top), c: win.innerWidth, t: today(), b: pack(bones), z: sketch(bones), f: coats(leaves, behind(parent)), p: before.get(parent)?.path || pathOf(parent), a: above && segment(above), q: below && segment(below), m: Math.round(m * 100) / 100, n: level ? Math.round(lead(parent, below) * 100) / 100 : undefined });
     }
     return out.slice(0, 8);
   };
@@ -928,6 +957,12 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     const last = first ? window_ : undefined;
     if (first) window_ = undefined;
     if (blank) coverWindow();
+    // The page moved on to placeholders of its own making, as when its code has loaded: nothing that
+    // was on screen before this started still waits, so there is nothing left to leave as it is.
+    if (landed && ![...there].some((b) => watched.has(b))) {
+      alone = false;
+      there.clear();
+    }
     if (watched.size && !alone && (fresh.length || landed || open.size)) {
       // First, because it moves everything below it to where it will be.
       expect();

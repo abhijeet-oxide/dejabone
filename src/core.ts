@@ -49,6 +49,8 @@ export interface Layout {
   a?: string;
   q?: string;
   m?: number;
+  /** how far into its parent the thing after it on the same line starts, from the side that lines start on */
+  n?: number;
 }
 
 export function hash(text: string): string {
@@ -358,7 +360,7 @@ export function valid(l: unknown): l is Layout {
   const text = (v: unknown) => typeof v === "string";
   const size = (v: unknown) => typeof v === "number" && v >= 0 && v < 1e6;
   return Boolean(x) && [x.k, x.u, x.s, x.e, x.b, x.z].every(text) && [x.x, x.f, x.p, x.a, x.q].every((v) => v === undefined || text(v))
-    && [x.w, x.h, x.c, x.t, Math.abs(x.m ?? 0)].every(size) && x.w > 0 && (x.g === undefined || /^-?[\d.]+px -?[\d.]+px$/.test(x.g));
+    && [x.w, x.h, x.c, x.t, Math.abs(x.m ?? 0), Math.abs(x.n ?? 0)].every(size) && x.w > 0 && (x.g === undefined || /^-?[\d.]+px -?[\d.]+px$/.test(x.g));
 }
 
 // ----------------------------------------------------- one drawing to another

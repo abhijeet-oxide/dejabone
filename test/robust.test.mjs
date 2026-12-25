@@ -497,6 +497,94 @@ describe("robust", { concurrency: 4 }, () => {
     });
   }
 
+  // Both found on the same platform, a second time (2026-12).
+  for (const [name, dir, css, body] of [
+    ["at the end of a bar", "ltr", "margin-left:auto", ""],
+    ["at the end of a bar that is read from the right", "rtl", "margin-inline-start:auto", ""],
+    ["at the start of a row as wide as the page", "ltr", "flex:1", ""],
+    ["at the start of a row packed to its end", "ltr", "flex:1;justify-content:flex-end", ""],
+    ["before a button that keeps a distance of its own", "ltr", "margin-left:auto", "margin-inline-start:12px"],
+  ]) {
+    it(`a pill that comes before the buttons ${name} is drawn in its own place, and they stand still`, async () => {
+      const v = await own(here, `pill-${name.replace(/\W/g, "")}`, `document.dir = "${dir}"; m.innerHTML = "<section>${B}</section>"; await wait(200);
+        m.innerHTML = \`<header style="display:flex"><b>Title</b><div id=h style="display:flex;gap:6px;align-items:center;${css}"><button style="width:32px;height:32px;${body}">A</button><button style="width:32px;height:32px">B</button></div></header><section id=t>${B}</section>\`;
+        await wait(W()); h.insertAdjacentHTML("afterbegin", "<a id=pill style='flex:none;width:220px;height:28px;border-radius:14px;background:#def'>Downloads</a>"); await wait(100); t.innerHTML = ${JSON.stringify(DATA)}`);
+      await v.go();
+      await v.learnt();
+      await v.go(900);
+      await v.page.waitForTimeout(700);
+      const places = () => v.page.evaluate(() => [...document.querySelectorAll("#h button")].map((b) => b.getBoundingClientRect().toJSON()));
+      const waits = await places();
+      const { bars } = await v.picture();
+      await v.page.waitForTimeout(1_500);
+      const ends = await places();
+      const pill = await v.page.evaluate(() => document.querySelector("#pill").getBoundingClientRect().toJSON());
+      assert.deepEqual(waits.map((b) => b.left), ends.map((b) => b.left), "the buttons moved");
+      assert.ok(bars.some((b) => Math.abs(b.x - pill.x) <= 1 && Math.abs(b.w - pill.width) <= 1), `the pill has its place: ${JSON.stringify({ bars, pill })}`);
+      for (const n of waits) assert.ok(!bars.some((b) => b.x < n.right && n.left < b.x + b.w && b.y < n.bottom && n.top < b.y + b.h), "a shape lies behind a button");
+      assert.ok(await v.bare());
+      assert.deepEqual(v.errors, []);
+      await v.close();
+    });
+  }
+
+  it("a pill that was learnt in a row that has changed since is not drawn behind what stands there now", async () => {
+    const v = await own(here, "pill-other", `m.innerHTML = \`<header id=h style="display:flex;gap:6px">\${sessionStorage.other ? "<button style='width:300px;height:32px'>New</button>" : ""}<i style="width:32px;height:32px;background:#eee"></i></header><section id=t>${B}</section>\`;
+      await wait(W()); if (!sessionStorage.other) h.insertAdjacentHTML("afterbegin", "<a style='flex:none;width:220px;height:28px;background:#def'>Downloads</a>"); t.innerHTML = ${JSON.stringify(DATA)}`);
+    await v.go();
+    await v.learnt();
+    await v.page.evaluate(() => { sessionStorage.other = 1; });
+    await v.go(900);
+    await v.page.waitForTimeout(600);
+    const { bars } = await v.picture();
+    const n = await v.page.evaluate(() => document.querySelector("#h button").getBoundingClientRect().toJSON());
+    assert.ok(bars.length, "the page is drawn");
+    assert.ok(!bars.some((b) => b.x < n.right && n.left < b.x + b.w && b.y < n.bottom && n.top < b.y + b.h), "a shape lies behind a button");
+    await v.close();
+  });
+
+  for (const [name, first, wide] of [["something new stands where it was", "<button style='width:300px;height:40px'>New</button>", [32, 32]], ["the row has no room for it on one line", "", [500, 300]]]) {
+    it(`a pill's place is given up for all of the wait where ${name}`, async () => {
+      const v = await own(here, `pill-gone-${name.length}`, `const other = sessionStorage.other;
+        m.innerHTML = \`<header id=h style="display:flex;flex-wrap:wrap;gap:6px">\${other ? "${first}" : ""}<i style="width:\${other ? ${wide[0]} : 32}px;height:40px;background:#eee"></i><b style="width:\${other ? ${wide[1]} : 32}px;height:40px;background:#ddd"></b></header><section id=s>${B}</section><section id=t>${B}</section>\`;
+        await wait(W() / 2); if (!other) h.insertAdjacentHTML("afterbegin", "<a style='flex:none;width:220px;height:48px;background:#def'>Downloads</a>"); s.innerHTML = ${JSON.stringify(DATA)};
+        await wait(W() / 2); t.innerHTML = "<p>The rest</p>"`);
+      await v.go();
+      await v.learnt();
+      await v.page.evaluate(() => { sessionStorage.other = 1; });
+      await v.go(2_000);
+      const at = () => v.page.evaluate(() => { const [b, r] = [document.querySelector("#h i"), document.querySelector("#h")].map((e) => e.getBoundingClientRect()); return [b.left, b.top, r.height]; });
+      const seen = [];
+      for (const ms of [500, 900, 1_600]) {
+        await v.page.waitForTimeout(ms);
+        seen.push(await at());
+      }
+      assert.deepEqual(seen[0], seen[2], "moved or held while the first part waits");
+      assert.deepEqual(seen[1], seen[2], "moved or held again when a part of the page came");
+      assert.ok(await v.bare());
+      assert.deepEqual(v.errors, []);
+      await v.close();
+    });
+  }
+
+  it("started on a page that waits already, it leaves that wait alone and draws the next one", async () => {
+    const v = await own(here, "late-start", `const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+      m.innerHTML = "<section><h1>Title</h1>${B}</section>"; await frame(); await frame(); await wait(50);
+      const { dejabone } = await import("/dejabone.js"); dejabone(); await wait(400);
+      m.innerHTML = "<section id=t>${B}${B}</section>"; await wait(W()); t.innerHTML = ${JSON.stringify(DATA)}`, { lib: "none" });
+    await v.go();
+    await v.learnt();
+    await v.go(1_200);
+    await v.page.waitForTimeout(350);
+    assert.equal(await v.bars(), 0, "what was on screen first stays as it is");
+    await v.page.waitForTimeout(800);
+    assert.ok(await v.bars(), "the next wait is drawn");
+    await v.page.waitForTimeout(1_500);
+    assert.ok(await v.bare());
+    assert.deepEqual(v.errors, []);
+    await v.close();
+  });
+
   it("what is still fading in is there already: no shape is drawn over it", async () => {
     const v = await own(here, "fading", `m.innerHTML = '<style>@keyframes f{from{opacity:0;transform:translateY(8px)}}</style><section id=s><div id=now style="animation:f .4s both"><button style="width:200px;height:60px">One</button><button style="width:200px;height:60px">Two</button></div>${B}</section>';
       await wait(W()); for (const b of document.querySelectorAll(".bone")) b.remove(); s.insertAdjacentHTML("beforeend", ${JSON.stringify(DATA)})`);

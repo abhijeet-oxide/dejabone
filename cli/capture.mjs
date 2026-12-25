@@ -111,7 +111,7 @@ export async function widths(go, { screens = SCREENS, most = MOST, together = 8 
 /** Leaves out what the others say already, to the pixel. */
 export function thin(all) {
   let out = [];
-  for (const l of [...all].sort((a, b) => a.w - b.w)) if (!out.some((o) => thing(o) === thing(l) && o.b === l.b && o.h === l.h && Math.abs(o.w - l.w) <= 1 && (l.p === undefined || o.m === l.m))) out.push(l);
+  for (const l of [...all].sort((a, b) => a.w - b.w)) if (!out.some((o) => thing(o) === thing(l) && o.b === l.b && o.h === l.h && Math.abs(o.w - l.w) <= 1 && (l.p === undefined || (o.m === l.m && o.n === l.n)))) out.push(l);
   const told = (rest, l) => {
     const said = best(rest, { k: l.k, u: l.u, s: () => l.s, e: l.e, w: l.w, v: l.v, x: "~" });
     return said?.u === l.u && said.w === l.w && Math.abs(said.h - l.h) <= 1 && bars(said).length === bars(l).length && foretold(rest, [l], 1) === 1;

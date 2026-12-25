@@ -8,7 +8,7 @@ import { minify } from "terser";
 
 rmSync("dist", { recursive: true, force: true });
 /** Fields of our own that no browser and no caller knows: they get short names. What is stored or given (`Layout`, `Options`) keeps its own. */
-const OWN = /^(layout|bones|tone|held|pushes|live|own|count|path|batch|room|free|space|was|trail|wide|coat|sheets|ground|light|plain|fixed|over|bone|box|rect|added|gone)$/;
+const OWN = /^(layout|bones|tone|held|pushes|live|own|count|path|batch|room|free|space|was|trail|wide|coat|sheets|ground|light|plain|fixed|over|bone|box|rect|added|gone|follows)$/;
 const all = { bundle: true, minify: true, target: "es2022", mangleProps: OWN };
 await Promise.all([
   build({ ...all, entryPoints: ["src/index.ts", "src/auto.ts"], outdir: "dist", splitting: true, chunkNames: "engine", format: "esm" }),

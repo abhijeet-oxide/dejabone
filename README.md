@@ -238,7 +238,7 @@ Everything here is measured by code in this repository, in Chromium. Your number
 
 | | |
 |---|---|
-| Size | 15.7 kB compressed, no dependencies |
+| Size | 15.5 kB compressed, no dependencies |
 | Storage | 64,000 characters at most |
 | Ten thousand product pages | Under 4,000 characters, and your other pages stay remembered |
 | Memory | About half a megabyte, when full |

@@ -292,7 +292,7 @@ One dashboard, loading for a person with a shorter list than the skeletons were 
 - Every tool is used as its documentation says. boneyard's own command captured the pages at its own three widths.
 - The skeletons for react-loading-skeleton, MUI and Ant Design are drawn by us, with care: the page's own cards and grid, and the right number of rows. Only the widths of the texts are guessed. **With enough patience they can match too**, page by page, until the page changes. So these three say more about drawing by hand than about the libraries.
 - For first visits, dejabone's own command captured the pages, as boneyard's did. Without running it, a first visit shows your own placeholder: 0% in place.
-- The windows nobody captured are 377, 455, 540, 702, 948, 1093, 1333 and 1625 pixels wide.
+- The windows nobody captured are 377, 455, 540, 702, 948, 1093, 1333 and 1625 pixels wide. On a system that draws fonts a little differently we got 94% there: one line that wraps a few pixels sooner moves all that is below it.
 - The browser ran without a graphics card. With one, moving shapes costs all of them less.
 - react-content-loader is not here: you draw each skeleton as an SVG, so its fit is the fit of your drawing.
 - Versions: boneyard-js 1.10.0, react-loading-skeleton 3.5.0, @mui/material 9.6.0, antd 6.7.5, react 19.3.1, chromium 159.0.8154.112.
@@ -369,7 +369,7 @@ It opens each page as a new visitor would, and writes `dejabone.seed.js`. Import
 | `--login` | opens the browser first, so you can sign in |
 | `--widths 390,768,1440` | the window widths to begin with |
 
-It needs Node 22 and a Chrome, Edge or Chromium that is already on the machine, and installs nothing. A page takes about 15 seconds, and one to three kilobytes. Run it again when your pages change a lot. If you forget, only first visits are out of date: everybody else's browser learns by itself.
+It needs Node 22 and a Chrome, Edge or Chromium that is already on the machine, and installs nothing. If a newer Ubuntu refuses to start a downloaded Chromium, it says so and what to do. A page takes about 15 seconds, and one to three kilobytes. Run it again when your pages change a lot. If you forget, only first visits are out of date: everybody else's browser learns by itself.
 
 Until the package is on npm, run `node dist/cli.js` in this repository instead of `npx dejabone`.
 

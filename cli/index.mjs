@@ -24,6 +24,7 @@ const HELP = `
   --login           opens the browser first, so you can sign in
   --widths <list>   the window widths to begin with (default: ${SCREENS.join(",")})
   --chrome <path>   which Chrome, Edge or Chromium to use (or CHROME_PATH)
+  --no-sandbox      start it without its sandbox, for systems that refuse one
 
   Your app must already import dejabone, and use test data: rough shapes of
   what is on the page go into the file, never words.
@@ -36,7 +37,7 @@ const fail = (text) => {
 
 let args;
 try {
-  args = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, script: { type: "boolean" }, login: { type: "boolean" }, widths: { type: "string" }, chrome: { type: "string" }, help: { type: "boolean", short: "h" } } });
+  args = parseArgs({ allowPositionals: true, options: { out: { type: "string" }, script: { type: "boolean" }, login: { type: "boolean" }, widths: { type: "string" }, chrome: { type: "string" }, "no-sandbox": { type: "boolean" }, help: { type: "boolean", short: "h" } } });
 } catch (e) {
   fail(e.message);
 }
@@ -58,8 +59,10 @@ if (!screens.every((w) => Number.isInteger(w) && w >= 200 && w <= 8_000)) fail("
 const path = findChrome(values.chrome);
 if (!path) fail("found no Chrome, Edge or Chromium. Say where it is with --chrome <path>.");
 
+const sandbox = !values["no-sandbox"];
+
 const signIn = async () => {
-  const chrome = await launch(path, { shown: true });
+  const chrome = await launch(path, { shown: true, sandbox });
   try {
     const { targetInfos } = await chrome.send("Target.getTargets");
     const { sessionId } = await chrome.send("Target.attachToTarget", { targetId: targetInfos.find((t) => t.type === "page").targetId, flatten: true });
@@ -78,7 +81,7 @@ const signIn = async () => {
 
 const cannot = (e) => fail(e.code ? `${path} cannot be started (${e.code}). Say where your browser is with --chrome <path>.` : e.message);
 const login = values.login ? await signIn().catch(cannot) : undefined;
-const chrome = await launch(path).catch(cannot);
+const chrome = await launch(path, { sandbox }).catch(cannot);
 const seed = [];
 const empty = [];
 try {

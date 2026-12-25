@@ -752,10 +752,11 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
   const ends = (a: Animation) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime);
   const moving = () => doc.getAnimations().some(ends);
 
+  // A font on its way will make every line another width.
   const later = (tries = 0) => {
     win.clearTimeout(timer);
     timer = win.setTimeout(() => {
-      if (tries < 4 && moving()) later(tries + 1);
+      if ((tries < 4 && moving()) || (tries < 9 && doc.fonts?.status === "loading")) later(tries + 1);
       else if (win.requestIdleCallback) win.requestIdleCallback(() => timer && measure(), { timeout: 2_000 });
       else measure();
     }, QUIET_MS);

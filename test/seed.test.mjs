@@ -1,7 +1,7 @@
 // First visits: shapes that come with the app, at window widths nobody captured.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, test } from "node:test";
@@ -116,7 +116,8 @@ for (const p of ["/orders.html", "/private.html"]) here.serve(p, html(plain));
 here.serve("/bare.html", html(""));
 here.serve("/still.html", `<!doctype html>${plain}<p>Nothing loads here</p>`);
 const run = promisify(execFile);
-const command = (...args) => run(process.execPath, [join(process.cwd(), "dist/cli.js"), ...args], { cwd: temp, env: { ...process.env, CHROME_PATH: chromium.executablePath(), HTTPS_PROXY: "", HTTP_PROXY: "" } });
+// Playwright's own browser has no sandbox on newer Ubuntus, and Playwright starts it without one too.
+const command = (...args) => run(process.execPath, [join(process.cwd(), "dist/cli.js"), "--no-sandbox", ...args], { cwd: temp, env: { ...process.env, CHROME_PATH: chromium.executablePath(), HTTPS_PROXY: "", HTTP_PROXY: "" } });
 after(async () => {
   await here.close();
   rmSync(temp, { recursive: true, force: true });
@@ -161,6 +162,12 @@ describe("the command", { concurrency: 3 }, () => {
     await command("nonsense").then(() => assert.fail(), (e) => assert.match(e.stderr, /not an address/));
     await command(`${here.base}/`, "--widths", "abc").then(() => assert.fail(), (e) => assert.match(e.stderr, /--widths/));
     await command(`${here.base}/`, "--chrome", "/nowhere").then(() => assert.fail(), (e) => assert.match(e.stderr, /dejabone: /));
+    // A browser that dies tells why in its first lines; the last is the end of a stack.
+    for (const [says, clear] of [["[1:1:FATAL:zygote.cc(1)] No usable sandbox! If you are running", /--no-sandbox/], ["[1:1:FATAL:x.cc(2)] Out of memory", /at once: Out of memory/]]) {
+      const dying = join(temp, "dying.sh");
+      writeFileSync(dying, `#!/bin/sh\necho "${says}" >&2\necho "#0 0x5581" >&2\necho "[end of stack trace]" >&2\nexit 1\n`, { mode: 0o755 });
+      await command(`${here.base}/`, "--chrome", dying).then(() => assert.fail(), (e) => assert.match(e.stderr, clear));
+    }
     assert.match((await command("--help")).stdout, /--login/);
   });
 });
@@ -168,7 +175,7 @@ describe("the command", { concurrency: 3 }, () => {
 test("pages behind a sign-in are learnt as the one who signed in", { timeout: 60_000 }, async () => {
   const { outputFiles: [{ contents }] } = await build({ stdin: { contents: 'export { visit } from "./cli/capture.mjs"; export { launch } from "./cli/chrome.mjs";', resolveDir: "." }, bundle: true, write: false, format: "esm", platform: "node" });
   const { visit, launch } = await import(`data:text/javascript;base64,${Buffer.from(contents).toString("base64")}`);
-  const chrome = await launch(chromium.executablePath());
+  const chrome = await launch(chromium.executablePath(), { sandbox: false });
   try {
     const url = `${here.base}/private.html`;
     assert.deepEqual((await visit(chrome, url, 1280, { patience: 2_500 })).layouts.filter((l) => l.k !== "@"), []);

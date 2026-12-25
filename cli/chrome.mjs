@@ -18,16 +18,24 @@ export function findChrome(given = process.env.CHROME_PATH) {
   return [...known, ...bundled].find((p) => existsSync(p));
 }
 
-export async function launch(path, { shown = false } = {}) {
+export async function launch(path, { shown = false, sandbox = true } = {}) {
   const home = mkdtempSync(join(tmpdir(), "dejabone-"));
-  // Root in a container has no sandbox to start.
-  const args = ["--remote-debugging-port=0", `--user-data-dir=${home}`, "--no-first-run", "--no-default-browser-check", ...(shown ? [] : ["--headless=new"]), ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []), "about:blank"];
+  // Root in a container has no sandbox to start. Anybody else keeps it unless they say so.
+  const args = ["--remote-debugging-port=0", `--user-data-dir=${home}`, "--no-first-run", "--no-default-browser-check", ...(shown ? [] : ["--headless=new"]), ...(!sandbox || process.getuid?.() === 0 ? ["--no-sandbox"] : []), "about:blank"];
   const child = spawn(path, args, { stdio: ["ignore", "ignore", "pipe"] });
   const url = await new Promise((resolve, reject) => {
     let said = "";
     const late = setTimeout(() => reject(new Error("Chrome did not start within 20 seconds")), 20_000);
     child.on("error", reject);
-    child.on("exit", () => reject(new Error(`Chrome stopped at once: ${said.trim().split("\n").at(-1)}`)));
+    child.on("exit", () => {
+      clearTimeout(late);
+      rmSync(home, { recursive: true, force: true });
+      // Chrome prints a stack after what went wrong, so the last line says nothing.
+      const why = said.split("\n").map((l) => l.trim()).find((l) => /FATAL|ERROR|error/.test(l))?.replace(/^\[[^\]]*\]\s*/, "") ?? said.trim().split("\n")[0];
+      reject(new Error(/no usable sandbox/i.test(said)
+        ? "this system does not let that browser start its sandbox. Use an installed Chrome (--chrome <path>), or add --no-sandbox if you trust the pages you open."
+        : `Chrome stopped at once: ${why}`));
+    });
     child.stderr.on("data", (d) => {
       said += d;
       const found = /DevTools listening on (ws:\S+)/.exec(said);

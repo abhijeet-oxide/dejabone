@@ -1,5 +1,6 @@
 // What could go wrong on a page nobody here has seen: stuck, in the way, wrong, or not there.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, describe, test } from "node:test";
 import { drawn, open, own, real } from "./browser.mjs";
 
@@ -144,6 +145,24 @@ describe("robust", { concurrency: 4 }, () => {
     await v.page.waitForTimeout(500);
     const corners = await v.page.evaluate(() => [...decodeURIComponent([...document.querySelectorAll("*")].map((e) => getComputedStyle(e, "::after").backgroundImage).find((i) => i.startsWith("url("))).matchAll(/ height="(\d+)" rx="(\d+)"/g)].map((m) => m.slice(1).map(Number)));
     assert.ok(corners.length > 0 && corners.every(([h, r]) => r <= h / 2), JSON.stringify(corners));
+    await v.close();
+  });
+
+  it("a font that comes late is waited for", async () => {
+    const font = readFileSync(new URL("../docs/font/inter-700.woff2", import.meta.url));
+    const v = await own(here, "fonts", `m.innerHTML = ${JSON.stringify(B)}; await wait(W());
+      document.head.insertAdjacentHTML("beforeend", '<style>@font-face{font-family:Late;src:url(/late.woff2)}</style>');
+      m.innerHTML = '<div style="height:200px"><span id=t style="font:40px Late,monospace">Illimitable little lilies</span></div>'`);
+    await v.page.route("**/late.woff2", async (r) => { await new Promise((ok) => setTimeout(ok, 1_800)); await r.fulfill({ body: font, contentType: "font/woff2", headers: { "cache-control": "no-store" } }); });
+    await v.go();
+    await v.page.waitForTimeout(4_500);
+    await v.go(1_000);
+    await v.page.waitForTimeout(700);
+    const bars = await drawn(v.page);
+    await v.page.waitForTimeout(3_500);
+    const wide = await v.page.evaluate(() => t.getBoundingClientRect().width);
+    assert.equal(bars.length, 1);
+    assert.ok(Math.abs(bars[0].w - wide) <= 2, `${bars[0].w} drawn, ${wide} came`);
     await v.close();
   });
 

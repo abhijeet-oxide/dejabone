@@ -66,8 +66,8 @@ test("the window you can drag says what was measured, and the real websites can 
       apart.push(Math.abs(now[0] - said[0]) + Math.abs(now[1] - said[1]));
     }
     t.diagnostic(`${name}: ${apart.join(", ")} points from the line`);
-    // Another machine has other fonts, so here and there a word wraps elsewhere.
-    assert.ok(apart.sort((a, b) => a - b)[4] <= 10, apart.join());
+    // The demo brings its own font, so this holds on every machine.
+    assert.ok(Math.max(...apart) <= 4, apart.join());
   }
   await page.click("[data-tool=boneyard]");
   assert.ok(await page.locator("#wide-shapes rect").count() > 20);

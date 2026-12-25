@@ -1,0 +1,35 @@
+{
+  "name": "dejabone",
+  "version": "0.1.0",
+  "description": "Loading skeletons that remember your page. Add it once, and every return visit shows a skeleton that matches the real layout.",
+  "keywords": ["skeleton", "skeleton-loader", "skeleton-screen", "loading", "placeholder", "shimmer", "layout-shift", "cls", "web-performance", "react", "vue", "svelte"],
+  "license": "MIT",
+  "author": "abhijeet-oxide",
+  "homepage": "https://abhijeet-oxide.github.io/dejabone/",
+  "repository": { "type": "git", "url": "git+https://github.com/abhijeet-oxide/dejabone.git" },
+  "bugs": "https://github.com/abhijeet-oxide/dejabone/issues",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./auto": { "types": "./dist/auto.d.ts", "default": "./dist/auto.js" },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/auto.js",
+  "jsdelivr": "./dist/auto.js",
+  "files": ["dist"],
+  "sideEffects": ["./dist/auto.js"],
+  "publishConfig": { "access": "public" },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "1.63.0",
+    "typescript": "^5.9.0"
+  }
+}

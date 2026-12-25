@@ -1,0 +1,55 @@
+/* Three small made-up apps. Nothing here is written for dejabone. */
+:root { color-scheme: light; --bg: #f4f5f7; --card: #fff; --ink: #1d2430; --dim: #6a7383; --line: #e4e7ec; --brand: #3f51d9; --good: #0c7a4d; --bad: #b3261e; --soft: #eceffd }
+:root[data-theme=dark] { color-scheme: dark; --bg: #14171d; --card: #1e232c; --ink: #e9ecf2; --dim: #98a2b3; --line: #2e3542; --brand: #8b9bff; --good: #58c795; --bad: #ff8d84; --soft: #262d44 }
+* { box-sizing: border-box; margin: 0 }
+body { background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif }
+header { display: flex; align-items: center; gap: 22px; padding: 0 28px; height: 60px; background: var(--card); border-bottom: 1px solid var(--line) }
+header b { font-size: 17px }
+header span { color: var(--dim) }
+header .on { color: var(--ink); font-weight: 600 }
+main { padding: 26px 28px 40px; max-width: 1200px; margin: auto }
+h1 { font-size: 24px; line-height: 1.25; margin-bottom: 18px }
+h2 { font-size: 16px; margin-bottom: 14px }
+small { font-size: 13px; color: var(--dim) }
+.card { background: var(--card); border-radius: 14px; box-shadow: 0 1px 2px rgb(16 24 40 / .06), 0 2px 8px rgb(16 24 40 / .06); padding: 18px }
+.tag { display: inline-block; padding: 3px 10px; border-radius: 99px; background: var(--soft); color: var(--brand); font-size: 12px; font-weight: 600 }
+.tag.good { color: var(--good) } .tag.bad { color: var(--bad) }
+.face { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; font-size: 14px }
+button { font: inherit; font-size: 14px; font-weight: 600; border: 0; border-radius: 9px; padding: 8px 14px; background: var(--brand); color: var(--card) }
+
+/* The app's own placeholder: a plain grey bar with a pulse. */
+.sk { display: block; border-radius: 8px; background: color-mix(in srgb, var(--ink) 11%, transparent); height: 16px; margin-bottom: 14px; animation: pulse 1.4s ease-in-out infinite alternate }
+@keyframes pulse { to { opacity: .5 } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none } }
+
+.goods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px }
+.goods .card { padding: 0; overflow: hidden }
+.goods .art { height: 150px; display: block; width: 100% }
+.goods .body { padding: 14px 16px 16px }
+.goods .row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px }
+.goods .price { font-size: 18px; font-weight: 700 }
+
+.mail { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 18px; align-items: start }
+.mail .list { padding: 6px 0 }
+.mail li { list-style: none; display: flex; gap: 12px; padding: 13px 18px; border-bottom: 1px solid var(--line) }
+.mail li:last-child { border: 0 }
+.mail ul { padding: 0 }
+.mail li div { min-width: 0; flex: 1 }
+.mail li p { display: flex; justify-content: space-between; gap: 10px }
+.mail li small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mail .open { padding: 24px 26px }
+.mail .who { display: flex; gap: 12px; align-items: center; margin: 14px 0 20px }
+.mail .open > p { margin-bottom: 14px }
+
+.notice { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px }
+.stats strong { display: block; font-size: 27px; line-height: 1.3; margin: 2px 0 }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start }
+table { width: 100%; border-collapse: collapse }
+th { text-align: left; font-size: 13px; color: var(--dim); font-weight: 500; padding: 0 0 10px }
+td { padding: 11px 0; border-top: 1px solid var(--line) }
+td .cell { display: flex; gap: 12px; align-items: center }
+td:last-child, th:last-child { text-align: right }
+.top div { display: flex; justify-content: space-between; margin-bottom: 6px }
+.top i { display: block; height: 8px; border-radius: 9px; background: var(--brand); margin-bottom: 16px }
+@media (max-width: 760px) { .goods, .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) } .mail, .split { grid-template-columns: minmax(0, 1fr) } header span:not(.on) { display: none } main { padding: 18px 16px } }

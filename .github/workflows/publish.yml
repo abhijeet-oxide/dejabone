@@ -1,0 +1,23 @@
+# npm knows this workflow as a trusted publisher, so there is no token to keep:
+# npmjs.com, the package, Settings, Trusted publisher: abhijeet-oxide/dejabone, publish.yml.
+name: Publish
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Runs the tests first (prepublishOnly).
+      - run: npm publish

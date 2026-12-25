@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dejabone: skeletons that remember your page</title>
+<meta name="description" content="Loading skeletons that remember your page. Add it once, and every return visit shows a skeleton that matches the real layout.">
+<meta property="og:title" content="dejabone">
+<meta property="og:description" content="Loading skeletons that remember your page.">
+<link rel="icon" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700&family=Instrument+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="band deep">
+  <nav>
+    <a class="mark" href="#top"><img src="logo.svg" alt="" width="34" height="34">dejabone</a>
+    <a href="#start">Get started</a><a href="#how">How it works</a><a href="#options">Options</a><a href="https://github.com/abhijeet-oxide/dejabone">GitHub</a>
+  </nav>
+  <div class="hero" id="top">
+    <h1>Skeletons that remember your page</h1>
+    <p>Most loading skeletons are a guess, so the page jumps when the data comes. dejabone draws the page as it was on your last visit. You add it once, and there is nothing to design.</p>
+  </div>
+</header>
+
+<section class="demo" aria-label="Live demo">
+  <div class="bar">
+    <div class="tabs" role="group" aria-label="Example app">
+      <button data-app="today" aria-pressed="true">Dashboard</button><button data-app="shop" aria-pressed="false">Shop</button><button data-app="inbox" aria-pressed="false">Inbox</button>
+    </div>
+    <label><input type="checkbox" id="fewer"> Remove some data</label>
+    <label><input type="checkbox" id="dark"> Dark app</label>
+    <button id="reload" class="go">Reload both</button>
+  </div>
+  <div class="panes">
+    <figure><figcaption>Usual skeleton <output id="shift0"></output></figcaption><div class="glass"><iframe title="The example app with a usual skeleton" id="f0"></iframe></div></figure>
+    <figure><figcaption>With dejabone <output id="shift1"></output></figcaption><div class="glass"><iframe title="The same app with dejabone" id="f1"></iframe></div></figure>
+  </div>
+  <p class="note">Both panes are the same made-up app with made-up data, really reloading. “Moved” is the layout shift your browser measured; lower is better.</p>
+</section>
+
+<main>
+<section class="band" id="start">
+  <h2>Get started</h2>
+  <div class="two">
+    <div>
+      <h3>1. Install it</h3>
+      <pre><code>npm install dejabone</code></pre>
+      <h3>2. Import it once, first thing in your app</h3>
+      <pre><code>import "dejabone/auto";</code></pre>
+      <p>That is all. It works with React, Vue, Svelte or plain HTML, because it reads the page and not your code.</p>
+    </div>
+    <div>
+      <h3>Which skeletons it sees</h3>
+      <p>Whatever you already show while loading. <code>react-loading-skeleton</code> and MUI's <code>Skeleton</code> are known.</p>
+      <p>No skeletons yet? Put a <code>bone</code> where data will come. It is only seen on the first visit, so rough is fine:</p>
+      <pre><code>{data ? &lt;List data={data} /&gt; : &lt;div className="bone" /&gt;}</code></pre>
+      <p>Something else? Say what class it has:</p>
+      <pre><code>import { dejabone } from "dejabone";
+
+dejabone({ classes: ["my-skeleton"] });</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="band how" id="how">
+  <h2>How it works</h2>
+  <ol>
+    <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="p" x="8" y="8" width="224" height="114" rx="12"/><circle class="a" cx="40" cy="42" r="16"/><path class="i" d="M68 34h92M68 50h60M24 78h192M24 96h140"/></svg><h3>It looks</h3><p>When your page has loaded and gone quiet, it measures every line, picture, button and card.</p></li>
+    <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="d" x="8" y="8" width="224" height="114" rx="12"/><path class="t" d="M26 40h70M26 62h112M26 84h46M112 40h30M156 62h52M86 84h84"/></svg><h3>It remembers</h3><p>Only the shapes and card colours, in the browser's own storage. About a kilobyte a page, with no text, and addresses only as short hashes.</p></li>
+    <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="p" x="8" y="8" width="224" height="114" rx="12"/><circle class="g" cx="40" cy="42" r="16"/><path class="b" d="M68 34h92M68 50h60M24 78h192M24 96h140"/></svg><h3>It draws</h3><p>Next time that page waits, those shapes stand where the real page will be. Rows that are gone glide closed.</p></li>
+  </ol>
+</section>
+
+<section class="band" id="expect">
+  <h2>What to expect</h2>
+  <table class="stack">
+    <thead><tr><th>Visit</th><th>What shows while it loads</th></tr></thead>
+    <tbody>
+      <tr><td>The page is the same as last time</td><td>The page itself in shapes, within about a pixel</td></tr>
+      <tr><td>Something changed</td><td>The page as it was. When the data lands it shows at once, and the shapes glide to it</td></tr>
+      <tr><td>A new page like one seen before</td><td>That page's shapes: right in kind, not in every width</td></tr>
+      <tr><td>The very first visit</td><td>Your own placeholder. There is nothing to remember yet</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="band deep figures">
+  <h2>Light enough to forget</h2>
+  <dl>
+    <div><dt>10 kB</dt><dd>of compressed script, and no dependencies</dd></div>
+    <div><dt>64,000</dt><dd>characters stored at most. Old pages go by themselves, all of them after 30 days unused</dd></div>
+    <div><dt>1 light</dt><dd>crosses the whole page, where every placeholder used to have its own</dd></div>
+    <div><dt>0</dt><dd>changes to the page while it waits, and data is never held back for an animation</dd></div>
+  </dl>
+</section>
+
+<section class="band" id="options">
+  <h2>Options</h2>
+  <div class="two">
+    <div>
+      <pre><code>import { dejabone, forget } from "dejabone";
+
+const bones = dejabone({
+  // your own placeholder classes
+  classes: ["my-skeleton"],
+  // default: the system's setting
+  reducedMotion: () =&gt; settings.calm,
+});
+
+bones.stop(); // stop watching
+forget();     // forget every page</code></pre>
+      <p>Call <code>forget()</code> when somebody signs out. Shapes say little, but how many rows a person had is still theirs.</p>
+    </div>
+    <div>
+      <h3>Colours</h3>
+      <p>Cards come back in their own colours, in light and dark. The shapes take your text colour, thinned. To choose:</p>
+      <pre><code>:root {
+  --dejabone-color: #dde3e8; /* the shapes */
+  --dejabone-light: #ffffff; /* the light */
+}</code></pre>
+      <h3>Without a bundler</h3>
+      <pre><code>&lt;script type="module"
+  src="https://unpkg.com/dejabone"&gt;&lt;/script&gt;</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="questions">
+  <h2>Questions</h2>
+  <div class="two qa">
+    <div>
+      <h3>Does it slow my page down?</h3><p>It works only when something lands on the page, and measures when the browser is idle. While a page waits it does nothing at all; a test holds it to that.</p>
+      <h3>What if somebody blocks storage?</h3><p>Then your own placeholders show, as they do today. The same goes for browsers too old for it, and for servers: importing it there is safe.</p>
+      <h3>Which browsers?</h3><p>It is tested in Chromium. It uses features Firefox and Safari have had since 2024, but they are not part of the tests yet.</p>
+    </div>
+    <div>
+      <h3>My page still jumps a little</h3><p>Import it before your app renders. If it starts after the first paint, it leaves that visit alone rather than move what is already on screen.</p>
+      <h3>One region never gets shapes</h3><p>Something in it probably keeps its placeholder class for good, so the page never counts as loaded. For that reason, do not list a class like <code>animate-pulse</code> if you also use it for a live dot.</p>
+      <h3>Does it know my routes?</h3><p>It keeps pages apart by address, including <code>#/routes</code>. Addresses are stored as short hashes.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="band deep"><p>dejabone is free and open source, under the MIT licence.</p><p><a href="https://github.com/abhijeet-oxide/dejabone">GitHub</a> <a href="https://github.com/abhijeet-oxide/dejabone/issues">Report a problem</a></p></footer>
+<script src="site.js"></script>
+</body>
+</html>

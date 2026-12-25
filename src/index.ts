@@ -1,17 +1,18 @@
-import { type Dejabone, install, KEY, type Options } from "./engine.js";
+import type { Layout } from "./core.js";
+import { type Dejabone, install, KEY, type Options, read } from "./engine.js";
 
-export type { Dejabone, Options };
+export type { Dejabone, Layout, Options };
 
 /**
- * Turns every loading placeholder on the page into the page as it was last
- * time. Call it once, before the first render. On a server, in a browser too
- * old for it, or where storage is refused, it does nothing and your own
+ * Turns every loading placeholder on the page into the page as it will most
+ * likely be. Call it once, before the first render. On a server, in a browser
+ * too old for it, or where storage is refused, it does nothing and your own
  * placeholders show.
  */
 export function dejabone(options?: Options): Dejabone {
   const nothing = { stop() {} };
   try {
-    return typeof document === "undefined" || !document.body ? nothing : install(options);
+    return typeof document === "undefined" ? nothing : install(options);
   } catch {
     return nothing;
   }
@@ -24,6 +25,11 @@ export function forget(): void {
   } catch {
     // Storage is refused, so nothing is stored.
   }
+}
+
+/** Everything this browser has learnt, to be passed as `seed` to browsers that have not. */
+export function memory(): Layout[] {
+  return typeof localStorage === "undefined" ? [] : read();
 }
 
 export default dejabone;

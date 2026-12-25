@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { build } from "esbuild";
 
-const { outputFiles } = await build({ entryPoints: ["src/engine.ts"], bundle: true, write: false, format: "esm" });
-const { align, best, distance, journey, MAX_CHARS, outline, pack, trim, unpack, urlKey } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`);
+const { outputFiles } = await build({ stdin: { contents: 'export * from "./core.ts"; export { outline } from "./draw.ts";', resolveDir: "src" }, bundle: true, write: false, format: "esm" });
+const { align, alike, best, distance, extend, hash, journey, MAX_CHARS, outline, overlap, pack, remember, sketch, trim, typical, unpack, urlKey } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`);
 const { dejabone, forget } = await import("../dist/index.js");
 
 const table = (rows, y0 = 0) => Array.from({ length: rows }, (_, i) => [
@@ -12,7 +12,10 @@ const table = (rows, y0 = 0) => Array.from({ length: rows }, (_, i) => [
   [0, 72, y0 + i * 48 + 8, 120 + (i % 3) * 20, 9, 4],
   [0, 400, y0 + i * 48 + 8, 64, 24, 12],
 ]).flat();
-const layout = (over = {}) => ({ k: "k", u: urlKey("/a/b", ""), s: "3", e: "16px", w: 1000, h: 300, c: 300, t: 100, b: pack(table(2)), ...over });
+const layout = (over = {}) => ({ k: "k", u: urlKey("/a/b", ""), s: "3", e: "16px", w: 1000, h: 300, c: 300, t: 100, b: pack(table(2)), z: sketch(table(2)), x: "~", ...over });
+const cards = (n) => Array.from({ length: n }, (_, i) => [[1, 16, i * 90, 900, 80, 8], [0, 32, i * 90 + 20, 200, 10, 4]]).flat();
+const drawn = (bones, over) => layout({ b: pack(bones), z: sketch(bones), ...over });
+const wait = (over = {}) => ({ k: "k", u: urlKey("/a/b", ""), s: () => "3", e: "16px", w: 1000, x: "~", ...over });
 
 test("a layout survives storage exactly, and a table costs a few characters a row", () => {
   const bones = table(50);
@@ -31,7 +34,7 @@ test("the same address wins, then another query, then a similar page", () => {
 
   const own = layout({ u: at("/shop/products/mug") });
   const other = layout({ u: at("/shop/products/lamp") });
-  const pick = (all, path, sig = "3", w = 1000) => best(all, "k", at(path), () => sig, "16px", w);
+  const pick = (all, path, sig = "3", w = 1000) => best(all, wait({ u: at(path), s: () => sig, w }));
   assert.equal(pick([other, own], "/shop/products/mug"), own);
   assert.equal(pick([other], "/shop/products/mug"), other, "a page never seen borrows from one like it");
   assert.equal(pick([other], "/shop/products/mug", "9"), undefined, "but only when both wait the same way");
@@ -40,12 +43,12 @@ test("the same address wins, then another query, then a similar page", () => {
 test("a layout for another width, text size or container is not used", () => {
   const all = [layout()];
   const u = urlKey("/a/b", "");
-  const pick = (k, e, w) => best(all, k, u, () => "3", e, w);
+  const pick = (k, e, w) => best(all, wait({ k, u, e, w }));
   assert.ok(pick("k", "16px", 1100), "a little narrower still helps");
   assert.equal(pick("k", "16px", 600), undefined);
   assert.equal(pick("k", "18px", 1000), undefined);
   assert.equal(pick("x", "16px", 1000), undefined);
-  assert.equal(best([layout({ p: "parent" })], "k", u, () => "3", "16px", 1000), undefined, "a card's place is not a region");
+  assert.equal(best([layout({ p: "parent" })], wait()), undefined, "a card's place is not a region");
 });
 
 test("the store empties itself: old layouts go, and the least recently used go first", () => {
@@ -95,4 +98,82 @@ test("on a server it does nothing, and does not throw", () => {
     dejabone().stop();
     forget();
   });
+});
+
+test("a page never seen gets the most typical one of its kind, not the odd one out", () => {
+  const at = (n) => ({ u: urlKey(`/item/${n}`, "") });
+  const usual = [cards(6), cards(5), cards(6)].map((b, i) => drawn(b, at(i)));
+  const odd = drawn(cards(1), at("odd"));
+  assert.equal(overlap(cards(3), cards(3)), 1);
+  assert.equal(overlap(cards(1), table(1, 500)), 0);
+  const all = [odd, ...usual];
+  // What "typical" promises: no other of them agrees more with the rest.
+  const agrees = (l) => all.filter((o) => o !== l).reduce((n, o) => n + overlap(unpack(l.b), unpack(o.b)), 0);
+  const found = best(all, wait(at("new")));
+  assert.equal(agrees(found), Math.max(...all.map(agrees)));
+  assert.notEqual(found, odd, "though it was the last one seen");
+  assert.equal(typical([odd]), odd, "one is better than none");
+});
+
+test("a site section never seen is only guessed at for a bar or two", () => {
+  const all = [layout({ s: "1", u: urlKey("/orders", "") })];
+  const at = (s) => best(all, wait({ u: urlKey("/people", ""), s: () => s }));
+  assert.equal(at("1"), all[0]);
+  assert.equal(best([layout({ s: "9", u: urlKey("/orders", "") })], wait({ u: urlKey("/people", ""), s: () => "9" })), undefined, "a placeholder somebody drew says more");
+});
+
+test("two structures at one address are told apart by what led to them", () => {
+  const [one, two] = [drawn(table(3)), drawn(cards(4))];
+  const v = (l) => hash(l.z);
+  let all = remember([], one, "~");
+  all = remember(all, two, `next~${v(one)}`);
+  all = remember(all, one, `back~${v(two)}`);
+  assert.equal(all.length, 2);
+  const pick = (x) => best(all, wait({ x })).b;
+  assert.equal(pick("~"), one.b);
+  assert.equal(pick(`next~${v(one)}`), two.b);
+  assert.equal(pick(`back~${v(two)}`), one.b);
+  assert.equal(pick("next~"), two.b, "the click says more than what was there");
+});
+
+test("a poorer page must come twice, a richer one once, and more of the same at once", () => {
+  const [good, error] = [drawn(cards(6)), drawn([[0, 0, 0, 300, 20, 4]])];
+  const pick = (all) => best(all, wait()).b;
+  const once = remember(remember([], good, "~"), error, "~");
+  assert.equal(pick(once), good.b);
+  assert.equal(remember(once, good, "~").length, 1, "and is forgotten when the page is back");
+  const twice = remember(once, error, "~");
+  assert.equal(pick(twice), error.b);
+  assert.equal(pick(remember(twice, good, "~")), good.b);
+  const longer = drawn(cards(9));
+  assert.equal(pick(remember(once, longer, "~")), longer.b);
+});
+
+test("ten thousand products neither fill the store nor push the other pages out", () => {
+  const pages = ["/", "/inbox", "/people"].map((p, i) => drawn([table(4), cards(3), [...cards(1), ...table(3, 200)]][i], { k: "main", u: urlKey(p, "") }));
+  let all = pages.reduce((sum, l) => remember(sum, l, "~"), []);
+  for (let i = 0; i < 10_000; i++) all = trim(remember(all, drawn(cards(4 + (i % 3)), { k: "main", u: urlKey(`/product/a-thing-${i}`, "") }), "~"), 100);
+  for (const p of pages) assert.ok(all.some((l) => l.u === p.u && l.b === p.b));
+  assert.ok(all.length < 12, `${all.length} layouts`);
+  assert.ok(JSON.stringify(all).length < 4_000, `${JSON.stringify(all).length} characters`);
+  assert.ok(best(all, wait({ k: "main", u: urlKey("/product/never-seen", "") })), "and the next one has a skeleton");
+});
+
+test("rows go on past what was stored, in step, and cheaply however far", () => {
+  const stored = table(12).slice(0, -2); // the window's end cut the last row
+  const more = extend(stored, 4_000);
+  const text = (b) => b.slice(0, 6).join();
+  assert.deepEqual(more.slice(0, 33).map(text).sort(), table(11).map(text).sort());
+  const rows = [...new Set(more.filter((b) => b[1] === 16).map((b) => b[2]))].sort((a, b) => a - b);
+  assert.ok(rows.at(-1) > 3_900);
+  assert.ok(rows.every((y, i) => !i || y - rows[i - 1] === 48));
+  const far = extend(stored, 481_000, 480_000);
+  assert.ok(far.length < 200 && far.some((b) => b[2] > 480_900));
+  const none = [[0, 0, 0, 300, 20, 4], [0, 0, 40, 100, 10, 4]];
+  assert.equal(extend(none, 4_000), none, "nothing repeats, so nothing is made up");
+});
+
+test("alike is about columns, not about rows or words", () => {
+  assert.ok(alike(sketch(table(3)), sketch(table(30, 7))));
+  assert.ok(!alike(sketch(table(3)), sketch(cards(3))));
 });

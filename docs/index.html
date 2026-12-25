@@ -53,10 +53,13 @@
       <h3>2. Import it once, first thing in your app</h3>
       <pre><code>import "dejabone/auto";</code></pre>
       <p>That is all. It works with React, Vue, Svelte or plain HTML, because it reads the page and not your code.</p>
+      <h3>Or as a script, first in the head</h3>
+      <pre><code>&lt;script src="/dejabone.js"&gt;&lt;/script&gt;</code></pre>
+      <p>This is the faster way: it draws the page while your app's own code is still downloading. The file is <code>dist/dejabone.js</code> in the package.</p>
     </div>
     <div>
       <h3>Which skeletons it sees</h3>
-      <p>Whatever you already show while loading. <code>react-loading-skeleton</code> and MUI's <code>Skeleton</code> are known.</p>
+      <p>Whatever you already show while loading. Ant Design, MUI and <code>react-loading-skeleton</code> are known.</p>
       <p>No skeletons yet? Put a <code>bone</code> where data will come. It is only seen on the first visit, so rough is fine:</p>
       <pre><code>{data ? &lt;List data={data} /&gt; : &lt;div className="bone" /&gt;}</code></pre>
       <p>Something else? Say what class it has:</p>
@@ -71,7 +74,7 @@ dejabone({ classes: ["my-skeleton"] });</code></pre>
   <h2>How it works</h2>
   <ol>
     <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="p" x="8" y="8" width="224" height="114" rx="12"/><circle class="a" cx="40" cy="42" r="16"/><path class="i" d="M68 34h92M68 50h60M24 78h192M24 96h140"/></svg><h3>It looks</h3><p>When your page has loaded and gone quiet, it measures every line, picture, button and card.</p></li>
-    <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="d" x="8" y="8" width="224" height="114" rx="12"/><path class="t" d="M26 40h70M26 62h112M26 84h46M112 40h30M156 62h52M86 84h84"/></svg><h3>It remembers</h3><p>Only the shapes and card colours, in the browser's own storage. About a kilobyte a page, with no text, and addresses only as short hashes.</p></li>
+    <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="d" x="8" y="8" width="224" height="114" rx="12"/><path class="t" d="M26 40h70M26 62h112M26 84h46M112 40h30M156 62h52M86 84h84"/></svg><h3>It remembers</h3><p>Only the shapes and card colours, in the browser's own storage. One to three kilobytes a page, with no text, and addresses only as short hashes.</p></li>
     <li><svg viewBox="0 0 240 130" aria-hidden="true"><rect class="p" x="8" y="8" width="224" height="114" rx="12"/><circle class="g" cx="40" cy="42" r="16"/><path class="b" d="M68 34h92M68 50h60M24 78h192M24 96h140"/></svg><h3>It draws</h3><p>Next time that page waits, those shapes stand where the real page will be. Rows that are gone glide closed.</p></li>
   </ol>
 </section>
@@ -83,8 +86,10 @@ dejabone({ classes: ["my-skeleton"] });</code></pre>
     <tbody>
       <tr><td>The page is the same as last time</td><td>The page itself in shapes, within about a pixel</td></tr>
       <tr><td>Something changed</td><td>The page as it was. When the data lands it shows at once, and the shapes glide to it</td></tr>
-      <tr><td>A new page like one seen before</td><td>That page's shapes: right in kind, not in every width</td></tr>
-      <tr><td>The very first visit</td><td>Your own placeholder. There is nothing to remember yet</td></tr>
+      <tr><td>A new page like one seen before</td><td>The most typical of them: right in kind, not in every width</td></tr>
+      <tr><td>One address, several structures</td><td>The one that followed the same click last time</td></tr>
+      <tr><td>An error page, once</td><td>Still the full page. A poorer one has to come twice</td></tr>
+      <tr><td>The very first visit</td><td>Your own placeholder, or a seed you ship with your app</td></tr>
     </tbody>
   </table>
 </section>
@@ -92,10 +97,10 @@ dejabone({ classes: ["my-skeleton"] });</code></pre>
 <section class="band deep figures">
   <h2>Light enough to forget</h2>
   <dl>
-    <div><dt>10 kB</dt><dd>of compressed script, and no dependencies</dd></div>
+    <div><dt>14 kB</dt><dd>of compressed script, and no dependencies</dd></div>
     <div><dt>64,000</dt><dd>characters stored at most. Old pages go by themselves, all of them after 30 days unused</dd></div>
-    <div><dt>1 light</dt><dd>crosses the whole page, where every placeholder used to have its own</dd></div>
-    <div><dt>0</dt><dd>changes to the page while it waits, and data is never held back for an animation</dd></div>
+    <div><dt>10 ms</dt><dd>to learn a page on a slow processor, with 30 rows or with 10,000</dd></div>
+    <div><dt>0</dt><dd>elements added to your page. The skeleton is one stylesheet outside it, so it can never block a click</dd></div>
   </dl>
 </section>
 
@@ -106,7 +111,7 @@ dejabone({ classes: ["my-skeleton"] });</code></pre>
       <pre><code>import { dejabone, forget } from "dejabone";
 
 const bones = dejabone({
-  // your own placeholder classes
+  // your own placeholders
   classes: ["my-skeleton"],
   // default: the system's setting
   reducedMotion: () =&gt; settings.calm,
@@ -123,9 +128,8 @@ forget();     // forget every page</code></pre>
   --dejabone-color: #dde3e8; /* the shapes */
   --dejabone-light: #ffffff; /* the light */
 }</code></pre>
-      <h3>Without a bundler</h3>
-      <pre><code>&lt;script type="module"
-  src="https://unpkg.com/dejabone"&gt;&lt;/script&gt;</code></pre>
+      <h3>First visits</h3>
+      <p>Open your pages once, copy what <code>memory()</code> returns, and pass it as <code>seed</code>. A first visit is then drawn like a second one.</p>
     </div>
   </div>
 </section>
@@ -134,13 +138,13 @@ forget();     // forget every page</code></pre>
   <h2>Questions</h2>
   <div class="two qa">
     <div>
-      <h3>Does it slow my page down?</h3><p>It works only when something lands on the page, and measures when the browser is idle. While a page waits it does nothing at all; a test holds it to that.</p>
+      <h3>Does it slow my page down?</h3><p>It works only when something lands on the page, and measures when the browser is idle. While a page waits it takes one short look a second, and nothing else; a test holds it to that.</p>
       <h3>What if somebody blocks storage?</h3><p>Then your own placeholders show, as they do today. The same goes for browsers too old for it, and for servers: importing it there is safe.</p>
       <h3>Which browsers?</h3><p>It is tested in Chromium. It uses features Firefox and Safari have had since 2024, but they are not part of the tests yet.</p>
     </div>
     <div>
-      <h3>My page still jumps a little</h3><p>Import it before your app renders. If it starts after the first paint, it leaves that visit alone rather than move what is already on screen.</p>
-      <h3>One region never gets shapes</h3><p>Something in it probably keeps its placeholder class for good, so the page never counts as loaded. For that reason, do not list a class like <code>animate-pulse</code> if you also use it for a live dot.</p>
+      <h3>My page still jumps a little</h3><p>Load it before your app renders. If it starts when placeholders are already on screen, it leaves that visit alone rather than move them.</p>
+      <h3>One region never gets shapes</h3><p>Something in it probably keeps a visible placeholder for good, so the page never counts as loaded. Placeholders inside a shadow root are not seen either. Do not list a class like <code>animate-pulse</code> if you also use it for a live dot.</p>
       <h3>Does it know my routes?</h3><p>It keeps pages apart by address, including <code>#/routes</code>. Addresses are stored as short hashes.</p>
     </div>
   </div>

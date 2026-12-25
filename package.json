@@ -1,35 +1,77 @@
 {
   "name": "dejabone",
-  "version": "0.1.0",
-  "description": "Loading skeletons that remember your page. Add it once, and every return visit shows a skeleton that matches the real layout.",
-  "keywords": ["skeleton", "skeleton-loader", "skeleton-screen", "loading", "placeholder", "shimmer", "layout-shift", "cls", "web-performance", "react", "vue", "svelte"],
+  "version": "0.2.0",
+  "description": "Loading skeletons that remember your page. Add one line, and every return visit shows a skeleton that matches the real layout.",
+  "keywords": [
+    "skeleton",
+    "skeleton-loader",
+    "skeleton-screen",
+    "loading",
+    "placeholder",
+    "shimmer",
+    "layout-shift",
+    "cls",
+    "web-performance",
+    "react",
+    "vue",
+    "svelte"
+  ],
   "license": "MIT",
   "author": "abhijeet-oxide",
   "homepage": "https://abhijeet-oxide.github.io/dejabone/",
-  "repository": { "type": "git", "url": "git+https://github.com/abhijeet-oxide/dejabone.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abhijeet-oxide/dejabone.git"
+  },
   "bugs": "https://github.com/abhijeet-oxide/dejabone/issues",
   "type": "module",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./auto": { "types": "./dist/auto.d.ts", "default": "./dist/auto.js" },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./auto": {
+      "types": "./dist/auto.d.ts",
+      "default": "./dist/auto.js"
+    },
+    "./dejabone.js": "./dist/dejabone.js",
     "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "unpkg": "./dist/auto.js",
-  "jsdelivr": "./dist/auto.js",
-  "files": ["dist"],
-  "sideEffects": ["./dist/auto.js"],
-  "publishConfig": { "access": "public" },
+  "unpkg": "./dist/dejabone.js",
+  "jsdelivr": "./dist/dejabone.js",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "./dist/auto.js",
+    "./dist/dejabone.js"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "npm run typecheck && npm run build && node --test test/*.test.mjs",
-    "prepublishOnly": "npm test"
+    "test": "npm run typecheck && npm run build && npm run test:page && npm run test:speed",
+    "prepublishOnly": "npm test",
+    "test:page": "node --test --test-concurrency=3 test/unit.test.mjs test/accuracy.test.mjs test/robust.test.mjs test/frameworks.test.mjs test/fuzz.test.mjs",
+    "test:speed": "node --test test/speed.test.mjs"
   },
   "devDependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^9.6.0",
+    "antd": "^6.7.5",
     "esbuild": "^0.28.2",
     "playwright": "1.63.0",
-    "typescript": "^5.9.0"
+    "preact": "^11.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-loading-skeleton": "^3.5.0",
+    "svelte": "^5.63.0",
+    "typescript": "^5.9.0",
+    "vue": "^3.5.48"
   }
 }

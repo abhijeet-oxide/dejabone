@@ -1,0 +1,224 @@
+// Reading the page: its shapes, the paint of its cards, and where a container is.
+import { BARS, type Bone, FLAT, HEAD, hash, RAISED, RULE } from "./core.js";
+
+export const isCard = (b: Bone) => b[0] !== BARS && b[0] !== RULE;
+export const isBar = (b: Bone) => b[0] === BARS;
+/** The same shape in the same place, give or take the pixel that rounding costs. */
+export const same = (a: Bone, b: Bone) => a[0] === b[0] && [1, 2, 3, 4].every((i) => Math.abs(a[i]! - b[i]!) <= 1);
+
+export interface Leaf {
+  bone: Bone;
+  /** all of it, where a bar is only as tall as the letters: left, top, right, bottom */
+  box: [number, number, number, number];
+  el: Element;
+}
+
+const SOLID = /^(IMG|SVG|CANVAS|VIDEO|IFRAME|BUTTON|INPUT|SELECT|TEXTAREA|PROGRESS|HR)$/;
+export const SKIP = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/;
+export const TABLE = /^(TABLE|THEAD|TBODY|TFOOT|TR|TD|TH|COLGROUP|COL)$/;
+export const px = (v: string) => Number.parseFloat(v) || 0;
+export const clear = (color: string) => color === "transparent" || /[,/]\s*0\)$/.test(color);
+
+/** What a look at the page may cost, whatever the page: this many elements, and this many in a row that are out of reach. */
+const MAX_LOOKS = 3_000;
+const MAX_MISSES = 40;
+/** The most shapes a layout is stored with. */
+const MAX_BONES = 400;
+
+interface Look {
+  /** measured from here; by default from inside the border of `root`, where shapes are placed */
+  from?: { left: number; top: number };
+  /** the box of `root` too, not only what is in it */
+  self?: boolean;
+  /** what is not shown yet as well: content fades in, and a table measures its columns before it shows its head */
+  soon?: boolean;
+  /** stop at this many shapes */
+  max?: number;
+}
+
+/** Every shape inside `root` down to `depth` pixels. Reads layout and changes nothing. */
+export function scan(root: Element, depth: number, isPlaceholder: (el: Element) => boolean, { from, self = false, soon = false, max = MAX_BONES }: Look = {}): Leaf[] {
+  const doc = root.ownerDocument;
+  const box = root.getBoundingClientRect();
+  const o = from ?? { left: box.left + root.clientLeft, top: box.top + root.clientTop };
+  let looks = 0;
+  const range = doc.createRange();
+  const out: Leaf[] = [];
+  const add = (kind: number, l: number, t: number, r: number, b: number, radius: number, el: Element, over = 0) => {
+    if (r - l < 3 || b - t < (kind === RULE ? 1 : 3)) return;
+    const [x, y] = [l - o.left, t - o.top];
+    // Frameworks write one sentence as several texts: where one goes straight on from the last, it is one bar.
+    const last = over ? out[out.length - 1] : undefined;
+    if (last && last.el === el && Math.abs(last.bone[2] - Math.round(y)) <= 1 && Math.abs(last.bone[1] + last.bone[3] - x) <= 2) {
+      last.bone[3] = Math.round(r - o.left) - last.bone[1];
+      last.box[2] = Math.ceil(r - o.left + 1);
+      return;
+    }
+    out.push({ bone: [kind, x, y, r - l, b - t, radius].map(Math.round) as Bone, box: [Math.floor(x - 1), Math.floor(y - over - 1), Math.ceil(r - o.left + 1), Math.ceil(b - o.top + over + 1)], el });
+  };
+  /** Answers whether `el` is below what is looked at. */
+  const walk = (el: Element, cl: number, ct: number, cr: number, cb: number, round = 0): boolean | void => {
+    if (out.length >= max || ++looks > MAX_LOOKS || SKIP.test(el.tagName) || isPlaceholder(el)) return;
+    const css = getComputedStyle(el);
+    if (css.display === "none" || (!soon && (css.visibility === "hidden" || css.opacity === "0"))) return;
+    if (css.display !== "contents" && (self || el !== root)) {
+      const r = el.getBoundingClientRect();
+      if (r.top - o.top > depth) return true;
+      if (!r.width && !r.height && !el.childNodes.length) return;
+      const [l, t, rr, b] = [Math.max(r.left, cl), Math.max(r.top, ct), Math.min(r.right, cr), Math.min(r.bottom, cb)];
+      const radius = Math.min(px(css.borderTopLeftRadius) * (css.borderTopLeftRadius.endsWith("%") ? r.width / 100 : 1), 999);
+      const tag = el.tagName.toUpperCase();
+      // A picture that fills a card with round corners is cut by them.
+      if (SOLID.test(tag)) return void add(BARS, l, t, rr, b, Math.max(radius || 4, l <= cl && rr >= cr ? round : 0), el);
+      if (!TABLE.test(tag)) {
+        // A shadow without blur or spread is a hairline on one side, not a card.
+        const shadow = css.boxShadow;
+        const [sy = 0, blur = 0, spread = 0] = shadow === "none" ? [] : (/(-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px (-?[\d.]+)px/.exec(shadow) ?? []).slice(2).map(Number);
+        const line = shadow !== "none" && !blur && !spread;
+        const raised = Boolean(blur);
+        const boxed = raised || Boolean(spread) || !clear(css.backgroundColor) || (px(css.borderTopWidth) > 0 && px(css.borderBottomWidth) > 0 && px(css.borderLeftWidth) > 0);
+        if (boxed && r.height <= 48 && r.width <= 360) return void add(BARS, l, t, rr, b, radius || 4, el);
+        if (boxed && r.height > 48) add(raised ? RAISED : FLAT, l, t, rr, b, radius, el);
+        if (!boxed && (px(css.borderBottomWidth) > 0 || (line && sy > 0))) add(RULE, l, b - 1, rr, b, 0, el);
+        if (!boxed && (px(css.borderTopWidth) > 0 || (line && sy < 0))) add(RULE, l, t, rr, t + 1, 0, el);
+      }
+      if (tag === "TR") {
+        if (el.parentElement?.tagName === "THEAD") add(HEAD, l, t, rr, b, 0, el);
+        const cell = getComputedStyle(el.firstElementChild ?? el);
+        if (px(cell.borderBottomWidth) > 0 || px(css.borderBottomWidth) > 0) add(RULE, l, b - 1, rr, b, 0, el);
+        if (px(cell.borderTopWidth) > 0 || px(css.borderTopWidth) > 0) add(RULE, l, t, rr, t + 1, 0, el);
+      }
+      if (css.overflowX !== "visible") [cl, cr, round] = [l, rr, radius];
+      if (css.overflowY !== "visible") [ct, cb] = [t, b];
+    }
+    let missed = 0;
+    for (let n = el.firstChild; n; n = n.nextSibling) {
+      if (out.length >= max || looks > MAX_LOOKS) return;
+      // A list comes in order, more or less: many in a row out of reach, and so is the rest of ten thousand.
+      if (n.nodeType === 1) {
+        missed = walk(n as Element, cl, ct, cr, cb, round) ? missed + 1 : 0;
+        if (missed > MAX_MISSES) return;
+      }
+      else if (n.nodeType === 3 && (n as Text).data.trim()) {
+        const ink = px(css.fontSize) * 0.72;
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) {
+          const top = r.top + (r.height - ink) / 2;
+          if (top < cb && top - o.top < depth) add(BARS, Math.max(r.left, cl), Math.max(top, ct), Math.min(r.right, cr), Math.min(top + ink, cb), 4, el, (r.height - ink) / 2);
+        }
+      }
+    }
+  };
+  const all = Number.POSITIVE_INFINITY;
+  walk(root, -all, -all, all, all);
+  return out;
+}
+
+/** Whether anything but placeholders is in it, on screen or not. What cannot be told quickly is taken for real. */
+export function holdsReal(el: Element, isPlaceholder: (el: Element) => boolean): boolean {
+  let looks = 0;
+  const walk = (at: Element): boolean => {
+    if (++looks > MAX_LOOKS || SOLID.test(at.tagName.toUpperCase())) return true;
+    for (let n = at.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3 ? (n as Text).data.trim() : n.nodeType === 1 && !SKIP.test((n as Element).tagName) && !isPlaceholder(n as Element) && walk(n as Element)) return true;
+    }
+    return false;
+  };
+  return walk(el);
+}
+
+/**
+ * The margins an element shows, top and bottom. A block's first and last
+ * child push theirs out through it, unless a border, a padding or a height of
+ * its own is in the way. Undefined where only its own count.
+ */
+export function gaps(el: Element): string | undefined {
+  const own = getComputedStyle(el);
+  const reach = (at: Element, side: "Top" | "Bottom"): number => {
+    const c = getComputedStyle(at);
+    const m = px(c[`margin${side}`]);
+    if (c.display !== "block" || px(c[`padding${side}`]) || px(c[`border${side}Width`]) || !/visible|clip/.test(c.overflowY)) return m;
+    let next = side === "Top" ? at.firstElementChild : at.lastElementChild;
+    while (next && (SKIP.test(next.tagName) || getComputedStyle(next).display === "none" || /absolute|fixed/.test(getComputedStyle(next).position))) next = side === "Top" ? next.nextElementSibling : next.previousElementSibling;
+    if (!next || !/^(block|flex|grid|table|list-item|flow-root)$/.test(getComputedStyle(next).display) || getComputedStyle(next).cssFloat !== "none") return m;
+    return Math.max(m, reach(next, side));
+  };
+  // The children of a flex box or a grid keep their margins to themselves.
+  const [t, b] = [reach(el, "Top"), reach(el, "Bottom")];
+  return t === px(own.marginTop) && b === px(own.marginBottom) ? undefined : `${t}px ${b}px`;
+}
+
+/** The first class a person wrote: generated and state classes change from one visit to the next. */
+export function nameOf(el: Element): string {
+  for (const c of el.classList) if (!/^(css-|is-|has-)|_r_|^:/.test(c)) return `${el.tagName}.${c}`;
+  return el.tagName;
+}
+
+export function segment(el: Element): string {
+  const name = nameOf(el);
+  let n = 0;
+  for (let s = el.previousElementSibling; s; s = s.previousElementSibling) if (nameOf(s) === name) n++;
+  return `${hash(name).slice(-4)}${n ? `:${n}` : ""}`;
+}
+
+export function pathOf(el: Element, known?: Map<Element, { path: string }>): string {
+  const up = el.parentElement;
+  if (!up || el.tagName === "BODY") return "";
+  const above = known?.get(up)?.path || pathOf(up, known);
+  return above ? `${above}/${segment(el)}` : segment(el);
+}
+
+export function childAt(parent: Element, seg: string): Element | undefined {
+  for (const c of parent.children) if (segment(c) === seg) return c;
+  return undefined;
+}
+
+export function resolve(doc: Document, path: string): Element | undefined {
+  let at: Element | undefined = doc.body;
+  for (const seg of path ? path.split("/") : []) {
+    at = at && childAt(at, seg);
+    if (!at) return undefined;
+  }
+  return at;
+}
+
+/**
+ * How the cards are painted, in the order they are drawn. A page has few kinds
+ * of card, so each coat is written once and pointed at. It starts with what is
+ * behind them: on another ground (dark mode) the colours are not the page's.
+ */
+export function coats(leaves: Leaf[], ground: string): string | undefined {
+  const cards = leaves.filter((l) => isCard(l.bone));
+  if (!cards.length) return undefined;
+  const kinds: string[] = [];
+  const order = cards.map(({ el }) => {
+    const c = getComputedStyle(el);
+    const coat = [c.backgroundColor, px(c.borderTopWidth) && px(c.borderLeftWidth) ? `${c.borderTopWidth} solid ${c.borderTopColor}` : "", c.boxShadow === "none" ? "" : c.boxShadow].join("~");
+    const at = kinds.indexOf(coat);
+    return at < 0 ? kinds.push(coat) - 1 : at;
+  });
+  return [ground, order.join("."), ...kinds].join("|");
+}
+
+/** The coat of the nth card, or nothing where the page is now on another ground. */
+export function coatOf(f: string | undefined, ground: string): (n: number) => string[] | undefined {
+  const [was, order = "", ...kinds] = (f ?? "").split("|");
+  const at = order.split(".");
+  return (n) => (was === ground ? kinds[Number(at[n])]?.split("~") : undefined);
+}
+
+/** A selector for exactly this element, as the page stands now. The page itself is not marked in any way. */
+export function selector(el: Element): string {
+  let out = "";
+  for (let e: Element | null = el; e; e = e.parentElement) {
+    if (e === e.ownerDocument.documentElement) return `html${out}`;
+    if (e === e.ownerDocument.body) out = `>body${out}`;
+    else {
+      let n = 1;
+      for (let s = e.previousElementSibling; s; s = s.previousElementSibling) n++;
+      // With its name: a rule about "any nth child" makes the browser look at every element again.
+      out = `>${CSS.escape(e.localName)}:nth-child(${n})${out}`;
+    }
+  }
+  return "html:not(*)";
+}

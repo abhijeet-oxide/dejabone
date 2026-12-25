@@ -110,6 +110,9 @@ export interface Look {
   plain: boolean;
 }
 
+/** Neither of the two, not even the page's. Stronger than `rules`. */
+export const none = (at: string) => `${at}${STRONG}:not(#\\#)::before,${at}${STRONG}:not(#\\#)::after{content:none}`;
+
 /** The two pseudo-elements of one container: the picture, and the light. */
 export function rules(at: string, l: Look): string {
   const box = `all:initial;content:"";position:${l.fixed ? "fixed" : "absolute"};left:0;z-index:${l.over ? 1 : -1};pointer-events:none;`;

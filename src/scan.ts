@@ -60,7 +60,7 @@ export function scan(root: Element, depth: number, isPlaceholder: (el: Element) 
   const walk = (el: Element, cl: number, ct: number, cr: number, cb: number, round = 0): boolean | void => {
     if (out.length >= max || ++looks > MAX_LOOKS || SKIP.test(el.tagName) || isPlaceholder(el)) return;
     const css = getComputedStyle(el);
-    if (css.display === "none" || (!soon && (css.visibility === "hidden" || css.opacity === "0"))) return;
+    if (css.display === "none" || (!soon && (css.visibility === "hidden" || (css.opacity === "0" && !el.getAnimations().some((a) => a.playState === "running"))))) return;
     if (css.display !== "contents" && (self || el !== root)) {
       const r = el.getBoundingClientRect();
       if (r.top - o.top > depth) return true;
@@ -141,6 +141,9 @@ export function gaps(el: Element): string | undefined {
     let next = side === "Top" ? at.firstElementChild : at.lastElementChild;
     while (next && (SKIP.test(next.tagName) || getComputedStyle(next).display === "none" || /absolute|fixed/.test(getComputedStyle(next).position))) next = side === "Top" ? next.nextElementSibling : next.previousElementSibling;
     if (!next || !/^(block|flex|grid|table|list-item|flow-root)$/.test(getComputedStyle(next).display) || getComputedStyle(next).cssFloat !== "none") return m;
+    // In a flex box, a grid or a box of its own kind nothing is pushed out: then the child stands apart from the edge.
+    const edge = side === "Top" ? "top" : "bottom";
+    if (Math.abs(next.getBoundingClientRect()[edge] - at.getBoundingClientRect()[edge]) >= 1) return m;
     return Math.max(m, reach(next, side));
   };
   // The children of a flex box or a grid keep their margins to themselves.

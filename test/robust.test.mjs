@@ -395,6 +395,182 @@ describe("robust", { concurrency: 4 }, () => {
     await v.close();
   });
 
+  // Both found on the pages of a real platform (automation-platform, 2026-12).
+  for (const [name, frame, finish] of [
+    ["a banner that comes after a page-wide skeleton gave way to the page's own", `<h1>Title</h1><section id=t>${B}</section>`, `t.insertAdjacentHTML("beforebegin", "<div class=c>Two notices need you</div>")`],
+    ["a search box that makes its toolbar wrap", `<header style="display:flex;flex-wrap:wrap"><div style="width:600px;height:40px">Filters</div><div id=h style="display:flex;height:40px"><button>Export</button></div></header><section id=t>${B}</section>`, `h.insertAdjacentHTML("beforeend", "<input style='width:390px;height:32px'>")`],
+    ["a filter that comes into an empty place in a row", `<header style="display:flex;align-items:center"><b style="flex:1;font-size:14px">Row</b><div id=h></div></header><section id=t>${B}</section>`, `h.innerHTML = "<label style='display:block;width:340px;height:64px'>Group by name</label>"`],
+    ["a button that makes its row taller", `<header id=h style="display:flex;align-items:center"><b style="flex:1;font-size:14px">Row</b></header><section id=t>${B}</section>`, `h.insertAdjacentHTML("beforeend", "<button style='width:140px;height:64px'>Onboard</button>")`],
+  ]) {
+    it(`${name} has its place held`, async () => {
+      const v = await own(here, `held-${name.replace(/\W/g, "")}`, `m.innerHTML = "<section>${B}</section>"; await wait(200); m.innerHTML = ${JSON.stringify(frame)};
+        await wait(W()); ${finish}; await wait(100); t.innerHTML = ${JSON.stringify(DATA)}`);
+      await v.go();
+      await v.learnt();
+      await v.go(900);
+      await v.page.waitForTimeout(800);
+      const top = () => v.page.evaluate(() => t.getBoundingClientRect().top);
+      const waits = await top();
+      await v.page.waitForTimeout(1_800);
+      assert.equal(await top(), waits);
+      assert.ok((await v.page.evaluate(() => window.__cls)) < 0.001, "the page moved");
+      assert.ok(await v.bare());
+      assert.deepEqual(v.errors, []);
+      await v.close();
+    });
+  }
+
+  it("what is still fading in is there already: no shape is drawn over it", async () => {
+    const v = await own(here, "fading", `m.innerHTML = '<style>@keyframes f{from{opacity:0;transform:translateY(8px)}}</style><section id=s><div id=now style="animation:f .4s both"><button style="width:200px;height:60px">One</button><button style="width:200px;height:60px">Two</button></div>${B}</section>';
+      await wait(W()); for (const b of document.querySelectorAll(".bone")) b.remove(); s.insertAdjacentHTML("beforeend", ${JSON.stringify(DATA)})`);
+    await v.go();
+    await v.learnt();
+    await v.go(1_500);
+    await v.page.waitForTimeout(800);
+    const { bars } = await v.picture();
+    const now = await v.page.evaluate(() => [...document.querySelectorAll("#now button")].map((b) => b.getBoundingClientRect().toJSON()));
+    assert.ok(bars.length, "the rest is drawn");
+    for (const n of now) assert.ok(!bars.some((b) => b.x < n.right && n.left < b.x + b.w && b.y < n.bottom && n.top < b.y + b.h), "a shape lies over a button that can be used");
+    await v.close();
+  });
+
+  it("a margin that stays inside its box is not held a second time", async () => {
+    const v = await own(here, "margin", `m.innerHTML = '<section style="display:flex;flex-direction:column"><div id=t>${B}</div><p id=n>After it</p></section>';
+      await wait(W()); t.innerHTML = '<div style="margin:24px 0">' + ${JSON.stringify(DATA)} + "</div>"`);
+    await v.go();
+    await v.learnt();
+    await v.go(900);
+    await v.page.waitForTimeout(600);
+    const top = () => v.page.evaluate(() => n.getBoundingClientRect().top);
+    const waits = await top();
+    await v.page.waitForTimeout(1_200);
+    assert.ok(Math.abs((await top()) - waits) < 0.1, `${waits} became ${await top()}`);
+    await v.close();
+  });
+
+  it("a page that changes just after it came is remembered as it ended, from the first visit", async () => {
+    const v = await own(here, "ended", `m.innerHTML = ${JSON.stringify(B)}; await wait(W()); m.innerHTML = ${JSON.stringify(DATA + DATA.replace("id=b", "").repeat(3))};
+      await wait(900); m.insertAdjacentHTML("afterbegin", "<p>A line that came last of all</p>")`);
+    await v.go();
+    await v.page.waitForTimeout(4_500);
+    const ends = await v.page.evaluate(() => m.querySelectorAll("p")[1].getBoundingClientRect().top);
+    await v.go(1_500);
+    await v.page.waitForTimeout(700);
+    const waits = await drawn(v.page);
+    assert.ok(waits.some((b) => b.y < ends - 5) && waits.some((b) => Math.abs(b.y - ends) < 12), JSON.stringify({ ends, waits }));
+    await v.close();
+  });
+
+  it("an error page that changes while it is there has still come once", async () => {
+    const v = await own(here, "wrong", `const rows = (n, x) => ("<p>" + x + "</p>").repeat(n); const wrong = sessionStorage.wrong;
+      m.innerHTML = '<section id=t>${B}</section><aside></aside>'; await wait(W()); t.innerHTML = wrong ? rows(1, "Something went wrong") : '<div style="display:flex;gap:40px"><h2>Usual</h2><button>Open</button><p>Some words</p></div>' + rows(3, "Usual");
+      if (wrong) { await wait(1_200); t.innerHTML = rows(1, "Something went wrong, and will be tried again"); }`);
+    await v.go();
+    await v.learnt();
+    await v.page.evaluate(() => { sessionStorage.wrong = 1; });
+    await v.go();
+    await v.page.waitForTimeout(3_500);
+    await v.page.evaluate(() => { sessionStorage.removeItem("wrong"); });
+    await v.go(1_500);
+    await v.page.waitForTimeout(700);
+    assert.equal(await v.bars(), 6, "the usual page");
+    await v.close();
+  });
+
+  it("a card held in the very box that waits does not misplace its shapes", async () => {
+    const v = await own(here, "same-box", `m.innerHTML = "<h1>Title</h1>" + ${JSON.stringify(B)} + "<footer>End</footer>"; await wait(W());
+      for (const b of document.querySelectorAll(".bone")) b.remove(); m.querySelector("h1").insertAdjacentHTML("afterend", ${JSON.stringify(DATA)});
+      await wait(150); m.querySelector("h1").insertAdjacentHTML("beforebegin", "<div class=c>Two notices need you</div>")`);
+    await v.go();
+    await v.learnt();
+    await v.go(1_500);
+    await v.page.waitForTimeout(800);
+    const waits = await drawn(v.page);
+    await v.page.waitForTimeout(1_800);
+    const at = await v.page.evaluate(() => m.querySelector("p").getBoundingClientRect().top);
+    assert.ok(waits.some((b) => Math.abs(b.y - at) < 12), JSON.stringify({ at, waits }));
+    assert.ok(await v.bare());
+    await v.close();
+  });
+
+  it("the page's own ::after comes back without counting as a move", async () => {
+    const v = await own(here, "own-after", `m.innerHTML = '<style>#t{position:relative;height:400px}#t::after{content:"";position:absolute;top:0;bottom:0;right:0;width:30px;pointer-events:none}</style><div id=t><h2>Title</h2></div>';
+      await wait(300); t.insertAdjacentHTML("beforeend", ${JSON.stringify(B)});
+      await wait(W()); for (const b of document.querySelectorAll(".bone")) b.remove(); t.insertAdjacentHTML("beforeend", ${JSON.stringify(DATA)})`, { options: "{ reducedMotion: () => true }" });
+    await v.go();
+    await v.learnt();
+    await v.go(1_500);
+    await v.page.waitForTimeout(900);
+    assert.ok(await v.bars());
+    await v.page.waitForTimeout(2_000);
+    assert.equal(await v.page.evaluate(() => getComputedStyle(t, "::after").width), "30px");
+    assert.equal(await v.page.evaluate(() => window.__cls), 0);
+    await v.close();
+  });
+
+  // The rest of the page is covered by one layout, whatever part of it lands first and however it comes in.
+  for (const [name, css] of [["at once", ""], ["sliding in", "@keyframes up{from{opacity:0;transform:translateY(12px)}}#l>*{animation:up .3s both}"]]) {
+    it(`what lands first, ${name}, does not take the skeleton off the rest`, async () => {
+      const v = await own(here, `in-turn-${name.replace(" ", "")}`, `m.innerHTML = ${JSON.stringify(B)}; await wait(100);
+        m.innerHTML = '<style>${css}</style><div id=n><div class=bone></div></div><div id=l><div class=bone></div></div><p>End</p>';
+        await wait(W()); l.innerHTML = ${JSON.stringify(DATA)}; await wait(W()); n.outerHTML = "<h1>Title</h1><div style='height:160px'><p>Figures</p></div>"`);
+      await v.go();
+      await v.page.waitForTimeout(3_500);
+      await v.go(1_000);
+      await v.page.waitForTimeout(700);
+      assert.ok(await v.bars(), "there is a skeleton");
+      await v.page.waitForTimeout(700);
+      assert.ok(await v.page.evaluate(() => l.textContent.includes("Real")));
+      assert.ok(await v.bars(), "the rest is still covered");
+      await v.page.waitForTimeout(1_500);
+      assert.ok(await v.bare());
+      await v.close();
+    });
+  }
+
+  it("what comes after a list that is still growing stays covered, and does not move", async () => {
+    const v = await own(here, "growing", `const li = (x) => '<p style="height:90px">' + x + '</p>';
+      m.innerHTML = '<div id=n><div class=bone></div></div><div id=l><div class=bone></div></div><section id=s><h2>Below</h2><div class=bone></div></section>';
+      await wait(W()); l.innerHTML = li("Real one") + li("Real two"); await wait(W());
+      l.insertAdjacentHTML("beforeend", li("Real three")); n.innerHTML = "<p>Title</p>"; s.lastChild.outerHTML = "<p>The rest</p>"`);
+    await v.go();
+    await v.page.waitForTimeout(3_000);
+    await v.go(1_000);
+    const top = () => v.page.evaluate(() => Math.round(s.getBoundingClientRect().top));
+    await v.page.waitForTimeout(700);
+    const at = [await top()];
+    await v.page.waitForTimeout(900);
+    at.push(await top());
+    assert.ok(await v.bars());
+    assert.ok(await v.page.evaluate(() => l.firstElementChild.checkVisibility({ visibilityProperty: true })), "what landed shows");
+    await v.page.waitForTimeout(1_800);
+    at.push(await top());
+    assert.deepEqual(at, [at[0], at[0], at[0]]);
+    assert.ok(await v.bare());
+    await v.close();
+  });
+
+  it("what comes below a list that is still growing is held at its place in a page that is covered as one", async () => {
+    // The box of the title goes with its bar, so it is the page that is remembered.
+    const v = await own(here, "early", `const li = (x) => '<p style="height:90px">' + x + '</p>';
+      m.innerHTML = ${JSON.stringify(B)}; await wait(100);
+      m.innerHTML = '<div><div id=n><div class=bone></div></div><div id=l><div class=bone></div></div><h2 id=b>Below</h2></div>';
+      await wait(W()); l.innerHTML = li("Real one") + li("Real two"); await wait(W());
+      l.innerHTML = li("Real one") + li("Real two") + li("Real three"); n.outerHTML = "<h1>Title</h1>"`);
+    await v.go();
+    await v.page.waitForTimeout(3_000);
+    await v.go(1_000);
+    await v.page.waitForTimeout(1_700);
+    const seen = () => v.page.evaluate(() => [Math.round(b.getBoundingClientRect().top), b.checkVisibility({ visibilityProperty: true })]);
+    assert.ok(await v.bars());
+    const then = await seen();
+    await v.page.waitForTimeout(1_800);
+    assert.deepEqual(then, await seen());
+    assert.ok(then[1]);
+    assert.ok(await v.bare());
+    await v.close();
+  });
+
   it("a compact view has layouts of its own", async () => {
     const v = await own(here, "variant", `m.innerHTML = ${JSON.stringify(B)}; await wait(W()); m.innerHTML = ${JSON.stringify(DATA)}`, { options: "{ variant: () => sessionStorage.view ?? '' }" });
     const seen = async (view) => {

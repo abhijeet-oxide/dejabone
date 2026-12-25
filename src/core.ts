@@ -18,14 +18,14 @@ export interface Layout {
   k: string;
   /** hash of each path segment, dot-separated, then "?" and a hash of the query */
   u: string;
-  /** how many bars it waited with: two pages of one kind wait alike */
+  /** how many bars it waited with: two pages of one kind wait alike; for a card, 1 when it pushes nothing down */
   s: string;
   /** text size, which changes every measurement */
   e: string;
   w: number;
   /** 0 when the container's height did not come from its content */
   h: number;
-  /** how tall the content was: the same again means nothing moved */
+  /** how tall the content was: the same again means nothing moved; for a card, how wide the window was */
   c: number;
   /** the day it was last used */
   t: number;
@@ -38,7 +38,7 @@ export interface Layout {
   f?: string;
   /** its margins top and bottom, where its content's reach through it: held at a height, they would not */
   g?: string;
-  /** a card that only exists once data does: its parent's path, what it follows and precedes, and how far apart it holds them */
+  /** a card that only exists once data does: its parent's path, what it follows and precedes, and how far apart it holds them (or, when it pushes nothing down, how tall its parent is) */
   p?: string;
   a?: string;
   q?: string;

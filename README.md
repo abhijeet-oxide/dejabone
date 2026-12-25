@@ -158,7 +158,7 @@ To be fair: where nothing sits below the loading part, a usual skeleton does not
 
 | | |
 |---|---|
-| Size | 14 kB compressed, no dependencies |
+| Size | 15 kB compressed, no dependencies |
 | Storage | 64,000 characters at most |
 | Ten thousand product pages | Under 4,000 characters, and your other pages stay remembered |
 | Memory | About half a megabyte, when full |

@@ -18,8 +18,8 @@
 // clicked, so it can never be in the way. Data is never held back for an
 // animation. And only shapes and colours are stored: no text, and addresses
 // only as hashes.
-import { align, type Bone, best, distance, extend, hash, journey, type Layout, pack, remember, sketch, trim, unpack, urlKey, valid } from "./core.js";
-import { BASE, inkColor, LEAVE, LEAVING, leave, outline, rules, type Sheet, type Tone } from "./draw.js";
+import { type Bone, best, distance, extend, hash, journey, type Layout, pack, remember, sketch, trim, unpack, urlKey, valid } from "./core.js";
+import { BASE, inkColor, LEAVE, LEAVING, leave, outline, rules, type Tone } from "./draw.js";
 import { childAt, clear, coatOf, coats, gaps, holdsReal, isBar, isCard, type Leaf, nameOf, pathOf, px, resolve, same, scan, segment, selector, TABLE } from "./scan.js";
 
 export const KEY = "dejabone.v2";

@@ -15,7 +15,7 @@ const FILMS = [
 for (const { out, app, panes } of FILMS) {
   const scale = panes.length > 1 ? 0.52 : 0.72;
   const [w, h] = [Math.round(W * scale), Math.round(700 * scale)];
-  here.serve(`/film-${out}.html`, `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:16px;background:#0b4a5e;display:flex;gap:16px;font:600 17px system-ui,sans-serif;color:#eaf3f1}div{width:${w}px;height:${h}px;overflow:hidden;border-radius:10px;margin-top:10px;background:#f4f5f7}iframe{width:${W}px;height:700px;border:0;transform:scale(${scale});transform-origin:0 0}</style>${panes.map(([name]) => `<section>${name}<div><iframe src="demo.html?${app}#/${app}"></iframe></div></section>`).join("")}`);
+  here.serve(`/film-${out}.html`, `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:16px;background:#34312e;display:flex;gap:16px;font:600 17px system-ui,sans-serif;color:#efebe3}div{width:${w}px;height:${h}px;overflow:hidden;border-radius:10px;margin-top:10px;background:#f4f5f7}iframe{width:${W}px;height:700px;border:0;transform:scale(${scale});transform-origin:0 0}</style>${panes.map(([name]) => `<section>${name}<div><iframe src="demo.html?${app}#/${app}"></iframe></div></section>`).join("")}`);
   const size = { width: panes.length * (w + 16) + 16, height: h + 66 };
   const ctx = await here.browser.newContext({ viewport: size, deviceScaleFactor: 1 });
   const page = await ctx.newPage();

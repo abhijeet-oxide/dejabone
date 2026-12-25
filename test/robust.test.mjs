@@ -658,6 +658,23 @@ describe("robust", { concurrency: 4 }, () => {
     await v.close();
   });
 
+  for (const [options, seen] of [["{}", false], ["{ delay: 0 }", true]]) {
+    it(`a wait of 60 ms ${seen ? "shows its skeleton where the app asks for no delay" : "shows nothing by itself"}`, async () => {
+      const v = await own(here, `delay-${seen}`, `m.innerHTML = ${JSON.stringify(B)}; await wait(W() - 20);
+        const css = [...document.adoptedStyleSheets].flatMap((s) => [...s.cssRules]).map((r) => r.style?.animation ?? "").find((a) => a.includes("dejabone-in"));
+        window.shown = css === undefined ? [...document.querySelectorAll("*")].some((e) => /svg/.test(getComputedStyle(e, "::after").backgroundImage)) : getComputedStyle(m, "::after").filter !== "opacity(0)";
+        await wait(20); m.innerHTML = ${JSON.stringify(DATA)}`, { options });
+      await v.go();
+      await v.learnt();
+      await v.go(60);
+      await v.page.waitForTimeout(900);
+      assert.equal(await v.page.evaluate(() => window.shown), seen);
+      assert.ok(await v.bare());
+      assert.deepEqual(v.errors, []);
+      await v.close();
+    });
+  }
+
   it("the page's own ::after comes back without counting as a move", async () => {
     const v = await own(here, "own-after", `m.innerHTML = '<style>#t{position:relative;height:400px}#t::after{content:"";position:absolute;top:0;bottom:0;right:0;width:30px;pointer-events:none}</style><div id=t><h2>Title</h2></div>';
       await wait(300); t.insertAdjacentHTML("beforeend", ${JSON.stringify(B)});

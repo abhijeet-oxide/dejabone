@@ -385,6 +385,7 @@ import { dejabone, forget } from "dejabone";
 const bones = dejabone({
   classes: ["my-skeleton"],            // your own placeholders: classes or CSS selectors
   reducedMotion: () => settings.calm,  // default: the system's setting
+  delay: 0,                            // ms a wait may last before its skeleton shows; default: 150, so a fast answer never flashes one
   variant: () => settings.density,     // what else changes every size, such as a compact view
   seed: shapes,                        // from the command, or from memory()
 });

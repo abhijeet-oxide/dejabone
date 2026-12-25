@@ -625,11 +625,15 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       Object.assign(card, { by: card.parent, as: "padding-bottom", room: Math.max(0, px(css.paddingBottom) + card.layout.m! - card.was - own), trail: Math.max(own, px(css.marginBottom)) });
     }
     // Whatever was learnt, a shape never stands where something real does: the row is another one now.
+    // Its place is given up for this wait, and what stood there goes back.
     for (const card of cards) {
       if (card.layout.s !== "1") continue;
-      const real = look(card.parent, win.innerHeight).filter((l) => isBar(l.bone));
+      const real = look(card.parent, win.innerHeight);
       // A box is a pixel wider all round than what is in it, and things in a row may stand side by side.
-      if (card.bones.some((b) => real.some(({ box: [l, t, r, d] }) => touch(b, [l + 2, t + 2, r - 2, d - 2])))) Object.assign(card, { bones: [], room: 0, follows: undefined });
+      if (card.bones.length && !card.bones.some(([k, x, y, w, h, r]) => real.some((l) => isBar(l.bone) && touch([k, x + 2, y + 2, w - 4, h - 4, r], l.box)))) continue;
+      cards.delete(card);
+      settled.add(card.parent);
+      apply();
     }
   };
   /** What to say for `el` to be this wide inside its borders. */
@@ -955,7 +959,10 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     if (blank) coverWindow();
     // The page moved on to placeholders of its own making, as when its code has loaded: nothing that
     // was on screen before this started still waits, so there is nothing left to leave as it is.
-    if (landed && ![...there].some((b) => watched.has(b))) alone = false;
+    if (landed && ![...there].some((b) => watched.has(b))) {
+      alone = false;
+      there.clear();
+    }
     if (watched.size && !alone && (fresh.length || landed || open.size)) {
       // First, because it moves everything below it to where it will be.
       expect();

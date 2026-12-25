@@ -543,6 +543,30 @@ describe("robust", { concurrency: 4 }, () => {
     await v.close();
   });
 
+  for (const [name, first, wide] of [["something new stands where it was", "<button style='width:300px;height:40px'>New</button>", [32, 32]], ["the row has no room for it on one line", "", [500, 300]]]) {
+    it(`a pill's place is given up for all of the wait where ${name}`, async () => {
+      const v = await own(here, `pill-gone-${name.length}`, `const other = sessionStorage.other;
+        m.innerHTML = \`<header id=h style="display:flex;flex-wrap:wrap;gap:6px">\${other ? "${first}" : ""}<i style="width:\${other ? ${wide[0]} : 32}px;height:40px;background:#eee"></i><b style="width:\${other ? ${wide[1]} : 32}px;height:40px;background:#ddd"></b></header><section id=s>${B}</section><section id=t>${B}</section>\`;
+        await wait(W() / 2); if (!other) h.insertAdjacentHTML("afterbegin", "<a style='flex:none;width:220px;height:48px;background:#def'>Downloads</a>"); s.innerHTML = ${JSON.stringify(DATA)};
+        await wait(W() / 2); t.innerHTML = "<p>The rest</p>"`);
+      await v.go();
+      await v.learnt();
+      await v.page.evaluate(() => { sessionStorage.other = 1; });
+      await v.go(2_000);
+      const at = () => v.page.evaluate(() => { const [b, r] = [document.querySelector("#h i"), document.querySelector("#h")].map((e) => e.getBoundingClientRect()); return [b.left, b.top, r.height]; });
+      const seen = [];
+      for (const ms of [500, 900, 1_600]) {
+        await v.page.waitForTimeout(ms);
+        seen.push(await at());
+      }
+      assert.deepEqual(seen[0], seen[2], "moved or held while the first part waits");
+      assert.deepEqual(seen[1], seen[2], "moved or held again when a part of the page came");
+      assert.ok(await v.bare());
+      assert.deepEqual(v.errors, []);
+      await v.close();
+    });
+  }
+
   it("started on a page that waits already, it leaves that wait alone and draws the next one", async () => {
     const v = await own(here, "late-start", `const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
       m.innerHTML = "<section><h1>Title</h1>${B}</section>"; await frame(); await frame(); await wait(50);

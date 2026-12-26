@@ -27,8 +27,6 @@ export const KEY = "dejabone.v2";
 const KNOWN = [".bone", ".react-loading-skeleton", ".MuiSkeleton-root", ".ant-skeleton", ".chakra-skeleton", ".mantine-Skeleton-root", ".v-skeleton-loader", ".el-skeleton", ".p-skeleton", ".q-skeleton", ".n-skeleton", ".t-skeleton", ".arco-skeleton", ".semi-skeleton", ".rt-Skeleton", ".fui-Skeleton", ".cds--skeleton", ".k-skeleton", ".e-skeleton", ".skeleton-loader", "ion-skeleton-text", "sl-skeleton", "wa-skeleton", ".placeholder-glow .placeholder", ".placeholder-wave .placeholder", "[data-slot=skeleton]"];
 
 const MAX_REGIONS = 48;
-/** A wait shorter than this shows nothing: a flash is worse than a moment of nothing. */
-const HOLD_MS = 150;
 const LIGHT_MS = 450;
 const QUIET_MS = 500;
 /** An answer nothing visibly waited for still changes the page; this long after the last one that did, it counts. */
@@ -114,6 +112,8 @@ export interface Options {
   classes?: string[];
   /** Whether to do without motion. By default the system's setting decides. */
   reducedMotion?: () => boolean;
+  /** How long a wait may last before its skeleton shows, in ms. Below 150 a fast answer flashes one; 0 is for an app whose page change covers that. */
+  delay?: number;
   /** What else changes every measurement, such as a compact view: each answer has layouts of its own. */
   variant?: () => string;
   /** Layouts learnt elsewhere, by the command `npx dejabone` or from `memory()`: a first visit is then drawn like a second one. */
@@ -155,7 +155,7 @@ const lonely = (l: Layout) => !l.a && !l.q;
 const touch = (a: Bone, [l, t, r, b]: Leaf["box"]) => a[1] < r && l < a[1] + a[3] && a[2] < b && t < a[2] + a[4];
 
 /** Starts watching. A second call returns the first watcher. */
-export function install({ classes = [], reducedMotion: still = calmest, variant = () => "", seed: given = [] }: Options = {}): Dejabone {
+export function install({ classes = [], reducedMotion: still = calmest, variant = () => "", delay: hold = 150, seed: given = [] }: Options = {}): Dejabone {
   if (current) return current;
   const seed = expand(given);
   const doc = document;
@@ -296,14 +296,14 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     if (locked) css += `${selector(locked)}{overflow:hidden!important}${gutter ? `${locked === doc.body ? "html" : selector(locked)}{scrollbar-gutter:stable!important}` : ""}`;
     for (const el of between) if (el.isConnected) css += none(selector(el));
     // It has come in. Were the page to lose it for a moment, it must not come in again.
-    if (performance.now() - startedAt > HOLD_MS + 300) css = css.replace(/dejabone-in [^,}]*,?/g, "");
+    if (performance.now() - startedAt > hold + LIGHT_MS) css = css.replace(/dejabone-in [^,}]*,?/g, "");
     if (css !== applied) sheet.replaceSync((applied = css));
   };
   const stage = (el: Element, free: boolean, more = "") => `${selector(el)}{isolation:isolate!important;${free ? "position:relative!important;" : ""}${more}}`;
   const isFree = (el: Element) => getComputedStyle(el).position === "static";
   const common = (tone: Tone) => {
     const now = performance.now() - startedAt;
-    return { tone, delay: now > HOLD_MS ? -1 : Math.round(HOLD_MS - now), light: Math.round(LIGHT_MS - now), still: still(), fixed: false, plain };
+    return { tone, delay: hold - now, light: Math.round(LIGHT_MS - now), still: still(), fixed: false, plain };
   };
 
   /** What shows behind `el`. */
@@ -538,7 +538,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
 
   /** Shapes leave over the page that came, all of them as one, and in the same light step. */
   const depart = (gone: Gone[]) => {
-    if (still() || performance.now() - startedAt <= HOLD_MS) return;
+    if (still() || performance.now() - startedAt <= hold + FADE_MS) return;
     const vh = win.innerHeight;
     const [a, b]: [Bone[], Bone[]] = [[], []];
     let moved = false;

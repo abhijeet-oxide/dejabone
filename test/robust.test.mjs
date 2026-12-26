@@ -658,6 +658,42 @@ describe("robust", { concurrency: 4 }, () => {
     await v.close();
   });
 
+  for (const [options, seen] of [["{}", false], ["{ delay: 0 }", true]]) {
+    it(`a wait of 60 ms ${seen ? "shows its skeleton where the app asks for no delay" : "shows nothing by itself"}`, async () => {
+      const v = await own(here, `delay-${seen}`, `m.innerHTML = ${JSON.stringify(B)}; await wait(W() - 20);
+        const css = [...document.adoptedStyleSheets].flatMap((s) => [...s.cssRules]).map((r) => r.style?.animation ?? "").find((a) => a.includes("dejabone-in"));
+        window.shown = css === undefined ? [...document.querySelectorAll("*")].some((e) => /svg/.test(getComputedStyle(e, "::after").backgroundImage)) : getComputedStyle(m, "::after").filter !== "opacity(0)";
+        await wait(20); m.innerHTML = ${JSON.stringify(DATA)}`, { options });
+      await v.go();
+      await v.learnt();
+      await v.go(60);
+      await v.page.waitForTimeout(900);
+      assert.equal(await v.page.evaluate(() => window.shown), seen);
+      assert.ok(await v.bare());
+      assert.deepEqual(v.errors, []);
+      await v.close();
+    });
+  }
+
+  it("without a delay the skeleton still comes in softly, and a wait of a moment has no farewell", async () => {
+    const v = await own(here, "soft", `const look = () => +(/[\\d.]+/.exec(getComputedStyle(m, "::after").filter)?.[0] ?? 1);
+      m.innerHTML = ${JSON.stringify(B)}; await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
+      window.first = look(); window.farewell = 0;
+      const real = Element.prototype.animate; Element.prototype.animate = function (f, o) { if (o?.pseudoElement === "::after") window.farewell++; return real.call(this, f, o); };
+      await wait(W()); window.last = look(); m.innerHTML = ${JSON.stringify(DATA)}`, { options: "{ delay: 0 }" });
+    await v.go();
+    await v.learnt();
+    await v.go(20);
+    await v.page.waitForTimeout(700);
+    const quick = await v.page.evaluate(() => ({ first, farewell }));
+    assert.ok(quick.first < 0.9, JSON.stringify(quick));
+    assert.equal(quick.farewell, 0);
+    await v.go(600);
+    await v.page.waitForTimeout(1_200);
+    assert.deepEqual(await v.page.evaluate(() => ({ last, farewell })), { last: 1, farewell: 1 });
+    await v.close();
+  });
+
   it("the page's own ::after comes back without counting as a move", async () => {
     const v = await own(here, "own-after", `m.innerHTML = '<style>#t{position:relative;height:400px}#t::after{content:"";position:absolute;top:0;bottom:0;right:0;width:30px;pointer-events:none}</style><div id=t><h2>Title</h2></div>';
       await wait(300); t.insertAdjacentHTML("beforeend", ${JSON.stringify(B)});

@@ -238,7 +238,7 @@ Everything here is measured by code in this repository, in Chromium. Your number
 
 | | |
 |---|---|
-| Size | 15.5 kB compressed, no dependencies |
+| Size | 16.6 kB compressed, no dependencies |
 | Storage | 64,000 characters at most |
 | Ten thousand product pages | Under 4,000 characters, and your other pages stay remembered |
 | Memory | About half a megabyte, when full |
@@ -267,8 +267,8 @@ One dashboard, loading for a person with a shorter list than the skeletons were 
 | **Shapes in the right place**<br>every later visit of that person | **100%** | 39% | 13% | 18% | 17% |
 | **Shapes in the right place**<br>the data changed since the last visit | **50%** | 39% | 13% | 18% | 17% |
 | **Page height is wrong by**<br>later visits of that person, on average | **0 px** | 179 px | 173 px | 152 px | 157 px |
-| **Size**<br>compressed, added to a React app | 16.5 kB | 6.8 kB | **1.9 kB** | 31.2 kB | 50.4 kB |
-| **Shapes that ship with the app**<br>compressed, for these three pages | 6.9 kB | **3.5 kB** | none | none | none |
+| **Size**<br>compressed, added to a React app | 18.0 kB | 6.8 kB | **1.9 kB** | 31.2 kB | 50.4 kB |
+| **Shapes that ship with the app**<br>compressed, for these three pages | 7.1 kB | **3.5 kB** | none | none | none |
 | **Capturing them before you ship**<br>three pages, one command | 48 s | **13 s** | none | none | none |
 | **Elements in the page for it**<br>while it waits | **1** | 47 | 191 | 99 | 179 |
 | **Skeleton is on screen after**<br>processor slowed four times | 124 ms | **100 ms** | 148 ms | 120 ms | 188 ms |
@@ -486,7 +486,7 @@ Only a script that already runs on your site can write there, and such a script 
 
 - It may have a placeholder that never goes away, so the page never counts as loaded. Do not list a class like `animate-pulse` if you also use it for a dot that always pulses.
 - Its placeholder may be inside a shadow root. What is in there is drawn, but a placeholder in there is not noticed. Put one outside.
-- dejabone may start too late. Load it before your app draws anything.
+- dejabone may start too late. Load it before your app draws anything, in the head of the page. Started later, it still draws what it remembers, but your own placeholders show until it is there.
 
 </details>
 

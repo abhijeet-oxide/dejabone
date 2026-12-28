@@ -18,9 +18,9 @@
 // clicked, so it can never be in the way. Data is never held back for an
 // animation. And only shapes and colours are stored: no text, and addresses
 // only as hashes.
-import { type Bone, best, blend, distance, expand, extend, hash, journey, type Layout, pack, remember, type Shipped, sketch, trim, unpack, urlKey, valid } from "./core.js";
+import { type Bone, best, blend, crosses, distance, squeeze, expand, extend, hash, journey, type Layout, pack, remember, type Shipped, sketch, trim, unpack, urlKey, valid } from "./core.js";
 import { BASE, inkColor, LEAVE, LEAVING, leave, none, outline, rules, type Tone } from "./draw.js";
-import { childAt, clear, coatOf, coats, gaps, holdsReal, isBar, isCard, type Leaf, nameOf, pathOf, px, resolve, same, scan, segment, selector, TABLE } from "./scan.js";
+import { childAt, clear, coatOf, coats, gaps, holdsReal, isBar, isCard, type Leaf, nameOf, pathOf, px, resolve, same, scan, segment, selector, spoken, TABLE } from "./scan.js";
 
 export const KEY = "dejabone.v2";
 /** What placeholders are called: ours, and those of the common libraries. */
@@ -325,7 +325,9 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
   const fit = (l: Layout, w: number): Bone[] => {
     const f = Math.abs(w - l.w) <= 1 ? 1 : w / l.w;
     let n = 0;
-    return unpack(l.b).map(([k, x, y, bw, h, r]) => [k, Math.round(x * f), y, isBar([k, 0, 0, 0, 0, 0]) ? bw : Math.round(bw * f), h, r, isCard([k, 0, 0, 0, 0, 0]) ? n++ : 0]);
+    const all = unpack(l.b);
+    const out: Bone[] = all.map(([k, x, y, bw, h, r]) => [k, Math.round(x * f), y, isBar([k, 0, 0, 0, 0, 0]) ? bw : Math.round(bw * f), h, r, isCard([k, 0, 0, 0, 0, 0]) ? n++ : 0]);
+    return f < 1 ? squeeze(all, out, l.w, w) : out;
   };
 
   /** The part of a container that is in the window, from its own top. */
@@ -343,11 +345,13 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     const vh = win.innerHeight;
     // Where things are is asked with everything at the height it will have, or what is below
     // a container that is still too low would be taken for another page.
-    if (hits.size > chosen.length || arrived.size) {
+    if (!alone && (hits.size > chosen.length || arrived.size)) {
       holding = [...hits];
       apply();
     }
-    for (const [el, layout] of chosen) {
+    for (const [el, kept] of chosen) {
+      // Already on screen: holding another height would move it.
+      const layout = alone ? { ...kept, h: 0 } : kept;
       const rect = el.getBoundingClientRect();
       const css = getComputedStyle(el);
       const [from, to] = inView(el, rect);
@@ -370,7 +374,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       // somewhere else, the stored page is wrong and is given up.
       const news = arrived.get(el);
       const pushes: [Element, number][] = [];
-      if (news || grown.has(el)) {
+      if (!alone && (news || grown.has(el))) {
         grown.add(el);
         type Live = (typeof live)[number];
         const placed = ({ bone: o }: Live) => bones.some((b) => isBar(b) && Math.abs(b[2] + b[4] / 2 - o[2] - o[4] / 2) <= 2);
@@ -430,7 +434,19 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       walk(el);
       if (hide.some((h) => h.contains(doc.activeElement))) continue;
       const solid = real.filter((l) => isCard(l.bone) && !hide.some((h) => h.contains(l.el)));
-      const drawn = bones.filter((b) => (isCard(b) ? !solid.some((l) => same(l.bone, b)) : !live.some((l) => touch(b, l.box))));
+      const held: [Element, Layout][] = alone ? [] : [...hits].filter(([inner]) => inner !== el && el.contains(inner));
+      // A card that stays, as a table with its head does, is as tall as it was remembered.
+      if (!alone) for (const { el: card, bone: o } of solid) {
+        if (card === el || held.some(([h]) => h === card) || !mine.some((b) => card.contains(b))) continue;
+        const was = bones.filter((b) => isCard(b) && [1, 2, 3].every((i) => Math.abs(b[i]! - o[i]!) <= 1)).sort((a, b) => b[4] - a[4])[0];
+        if (!was || Math.abs(was[4] - o[4]) <= 1) continue;
+        const end = o[2] + was[4];
+        if (live.some((l) => (card.contains(l.el) ? l.box[3] > end : l.bone[2] >= o[2] + o[4] - 1))) continue;
+        held.push([card, { ...layout, h: was[4], g: undefined }]);
+        [o[0], o[4]] = [was[0], was[4]];
+      }
+      // A card that stays is not drawn again, and no other card crosses its edge.
+      const drawn = bones.filter((b) => (isCard(b) ? !solid.some((l) => same(l.bone, b) || crosses(l.bone, b)) : !live.some((l) => touch(b, l.box))));
       if (!drawn.some(isBar)) continue;
       const over = solid.some((l) => drawn.some((b) => isBar(b) && touch(b, l.box)));
       if (over) for (let i = drawn.length - 1; i >= 0; i--) if (isCard(drawn[i]!) && live.some((l) => touch(drawn[i]!, l.box))) drawn.splice(i, 1);
@@ -444,13 +460,15 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       const parts = rules("&", { ...common(tone), sheets: [{ bones: drawn, coat: coatOf(layout.f, tone.ground) }], top, width: el.clientWidth || Math.round(rect.width), height, live: live.length > 0 || scrolls, over });
       const own = between.has(el) || ["::before", "::after"].some((p) => getComputedStyle(el, p).content !== "none");
       if (own) pause(el);
+      // What is said to a screen reader while it waits is still said.
+      const said = hide.flatMap((h) => [...h.querySelectorAll("[role=status],[aria-live]")].filter(spoken));
       const paint = () => {
         const at = selector(el);
         const inside = `${at} :is(${names})`;
-        return `${stage(el, free, clip)}${[...hide.map(selector), inside].join()}{visibility:hidden!important}`
+        return `${stage(el, free, clip)}${[...hide.map(selector), inside].join()}{visibility:hidden!important}${said.length ? `${said.map(selector).join()}{visibility:visible!important}` : ""}`
           + `${[inside, `${inside}::before`, `${inside}::after`, `${inside} *`].join()}{animation:none!important}${parts.replace(/^&|(?<=})&/g, at)}`;
       };
-      regions.set(el, { el, layout, bones: drawn, tone, top, height, css: paint, own, pushes, held: [...hits].filter(([inner]) => inner !== el && el.contains(inner)), live: live.map((l) => l.bone), count: mine.length });
+      regions.set(el, { el, layout, bones: drawn, tone, top, height, css: paint, own, pushes, held, live: live.map((l) => l.bone), count: mine.length });
     }
     holding = [];
   };
@@ -703,7 +721,8 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       const seen = [...targets].filter(([el]) => el.isConnected).slice(0, MAX_REGIONS);
       for (const [el, { path, count, height, x }] of seen) {
         const r = el.getBoundingClientRect();
-        if (!r.width || !r.height) continue;
+        // Scrolled inside itself, what is in it is not where it starts.
+        if (!r.width || !r.height || el.scrollTop) continue;
         const h = Math.round(r.height * 100) / 100;
         // The same height empty and full: the page sets it, so it is not held.
         const l = make(look(el, depth), el, { k: hash(path), s: String(count), w: Math.round(r.width), h: Math.abs(h - height) < 1 ? 0 : h, c: el.scrollHeight, g: gaps(el), ...cut(el) });
@@ -963,9 +982,9 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       alone = false;
       there.clear();
     }
-    if (watched.size && !alone && (fresh.length || landed || open.size)) {
+    if (watched.size && (fresh.length || landed || open.size)) {
       // First, because it moves everything below it to where it will be.
-      expect();
+      if (!alone) expect();
       const e = env();
       const chosen = new Map<Element, Layout>();
       const found = new Map<Element, Layout | undefined>();
@@ -1151,8 +1170,8 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
   blank = !there.size && (!doc.body || !look(doc.body, win.innerHeight, { max: 1 }).length);
   starts = blank;
   // Started after the first paint, with placeholders on it: the page is on screen at
-  // other heights, and holding the stored ones would make it jump. That wait is left
-  // as it is, and learnt from.
+  // other heights, and holding the stored ones would make it jump. That wait shows
+  // the stored shapes where the page stands, and moves nothing.
   alone = there.size > 0 && (performance.getEntriesByType("paint").length > 0 || [...there].some((b) => b.getAnimations({ subtree: true }).some((a) => a.startTime !== null)));
   if (blank) begin();
   if (blank || there.size) sweep([], false, there);

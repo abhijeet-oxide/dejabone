@@ -567,21 +567,111 @@ describe("robust", { concurrency: 4 }, () => {
     });
   }
 
-  it("started on a page that waits already, it leaves that wait alone and draws the next one", async () => {
+  it("started on a page that waits already, with nothing remembered, it leaves that wait alone", async () => {
     const v = await own(here, "late-start", `const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
-      m.innerHTML = "<section><h1>Title</h1>${B}</section>"; await frame(); await frame(); await wait(50);
-      const { dejabone } = await import("/dejabone.js"); dejabone(); await wait(400);
-      m.innerHTML = "<section id=t>${B}${B}</section>"; await wait(W()); t.innerHTML = ${JSON.stringify(DATA)}`, { lib: "none" });
+      if (!sessionStorage.late) {
+        m.innerHTML = "<section><h1>Title</h1>${B}</section>"; await wait(W()); m.innerHTML = ${JSON.stringify(DATA)};
+      } else {
+        m.innerHTML = "<section><h1>Title</h1>${B}</section>"; await frame(); await frame(); await wait(50);
+        const { dejabone } = await import("/dejabone.js"); dejabone(); await wait(400);
+        m.innerHTML = ${JSON.stringify(DATA)};
+      }`, { lib: "none" });
     await v.go();
     await v.learnt();
+    await v.page.evaluate(() => { sessionStorage.late = 1; });
     await v.go(1_200);
     await v.page.waitForTimeout(350);
     assert.equal(await v.bars(), 0, "what was on screen first stays as it is");
-    await v.page.waitForTimeout(800);
-    assert.ok(await v.bars(), "the next wait is drawn");
+    await v.page.waitForTimeout(2_000);
+    assert.ok(await v.bare());
+    assert.deepEqual(v.errors, []);
+    await v.close();
+  });
+
+  it("started late on a page it already remembers, it still draws the remembered shapes", async () => {
+    const v = await own(here, "late-memory", `const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+      if (!sessionStorage.late) {
+        const { dejabone } = await import("/dejabone.js"); dejabone();
+        m.innerHTML = "<section><h1>Title</h1>${B}</section>"; await wait(W()); m.innerHTML = ${JSON.stringify(DATA)};
+      } else {
+        m.innerHTML = "<section><h1>Title</h1>${B}</section>"; await frame(); await frame(); await wait(50);
+        const { dejabone } = await import("/dejabone.js"); dejabone(); await wait(400);
+        m.innerHTML = ${JSON.stringify(DATA)};
+      }`, { lib: "none" });
+    await v.go();
+    await v.learnt();
+    await v.page.evaluate(() => { sessionStorage.late = 1; });
+    await v.go(1_200);
+    await v.page.waitForTimeout(350);
+    assert.ok(await v.bars(), "the remembered page is drawn even though the wait was already on screen");
     await v.page.waitForTimeout(1_500);
     assert.ok(await v.bare());
     assert.deepEqual(v.errors, []);
+    await v.close();
+  });
+
+  it("a list of layout buttons in a card is drawn as the rows, not as one bar a row", async () => {
+    const row = `<button class=ovc type=button><i></i><span>Change happened just now</span><small>2h</small></button>`;
+    const v = await own(here, "button-rows", `m.innerHTML = '<section class=card><h2>Recent Changes</h2><div id=list>${B}${B}</div></section>';
+      await wait(W()); list.innerHTML = ${JSON.stringify(row)}.repeat(10)`, {
+      head: `<style>
+        .card{border:1px solid #ccc;background:#fff;border-radius:12px;padding:16px}
+        .card h2{margin:0 0 12px;font-size:16px}
+        button.ovc{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;width:100%;min-height:40px;background:transparent;border:0;padding:0;border-bottom:1px solid #eee;text-align:left;font:inherit}
+        button.ovc i{width:32px;height:32px;border-radius:50%;background:#dde;display:block}
+      </style>`,
+    });
+    await v.go();
+    await v.learnt();
+    await v.go(1_500);
+    await v.page.waitForTimeout(700);
+    const seen = await drawn(v.page);
+    const rows = seen.filter((b) => b.h >= 36 && b.w > 400);
+    const icons = seen.filter((b) => b.w >= 28 && b.w <= 36 && b.h >= 28 && b.h <= 36);
+    assert.equal(rows.length, 0, JSON.stringify(rows));
+    assert.ok(icons.length >= 8, `${icons.length} icons, ${seen.length} shapes`);
+    await v.close();
+  });
+
+  it("a painted button stays one shape", async () => {
+    const v = await own(here, "painted-button", `m.innerHTML = ${JSON.stringify(B)}; await wait(W());
+      m.innerHTML = '<p>Please save this</p><button id=b style="background:#246;color:#fff;border:0;padding:10px 16px;border-radius:8px">Save changes</button>'`);
+    await v.go();
+    await v.learnt();
+    await v.go(1_200);
+    await v.page.waitForTimeout(600);
+    const seen = await drawn(v.page);
+    await v.page.waitForTimeout(1_500);
+    const real = await v.page.evaluate(() => document.querySelector("#b").getBoundingClientRect().toJSON());
+    const one = seen.filter((b) => b.w > 80 && b.h > 24);
+    assert.equal(one.length, 1);
+    assert.ok(Math.abs(real.width - one[0].w) <= 2);
+    await v.close();
+  });
+
+  it("stacked cards keep their gap, and no shape of one lies in the other", async () => {
+    const row = (p) => `<button class=ovc type=button><i></i><span>${p} happened just now</span><small>2h</small></button>`;
+    const v = await own(here, "stacked-cards", `m.innerHTML = '<section class=card id=sites><h2>Sites</h2><div id=sa>${B}</div></section><section class=card id=chg><h2>Recent Changes</h2><div id=sb>${B}${B}</div></section>';
+      await wait(W()); sa.innerHTML = ${JSON.stringify(row("Site"))}.repeat(4); sb.innerHTML = ${JSON.stringify(row("Change"))}.repeat(8)`, {
+      head: `<style>
+        .card{border:1px solid #ccc;background:#fff;border-radius:12px;padding:16px;margin:0 0 16px}
+        .card h2{margin:0 0 12px;font-size:16px}
+        button.ovc{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;width:100%;min-height:40px;background:transparent;border:0;padding:0;border-bottom:1px solid #eee;text-align:left;font:inherit}
+        button.ovc i{width:32px;height:32px;border-radius:50%;background:#dde;display:block}
+      </style>`,
+    });
+    await v.go();
+    await v.learnt();
+    await v.go(1_800);
+    await v.page.waitForTimeout(700);
+    const boxes = await v.page.evaluate(() => [...document.querySelectorAll(".card")].map((e) => e.getBoundingClientRect().toJSON()));
+    const seen = await drawn(v.page);
+    assert.equal(boxes.length, 2);
+    assert.ok(boxes[1].top - boxes[0].bottom >= 8, `gap ${boxes[1].top - boxes[0].bottom}`);
+    const inside = (b, r) => b.x < r.right && r.left < b.x + b.w && b.y < r.bottom && r.top < b.y + b.h;
+    const mid = (b) => b.y + b.h / 2;
+    assert.ok(!seen.some((b) => mid(b) < boxes[0].bottom && mid(b) > boxes[0].top && inside(b, boxes[1])), "a shape of Sites lies in Recent Changes");
+    assert.ok(!seen.some((b) => mid(b) > boxes[1].top && mid(b) < boxes[1].bottom && inside(b, boxes[0])), "a shape of Recent Changes lies in Sites");
     await v.close();
   });
 

@@ -1150,10 +1150,14 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
   const there = new Set<Element>(doc.querySelectorAll(names));
   blank = !there.size && (!doc.body || !look(doc.body, win.innerHeight, { max: 1 }).length);
   starts = blank;
-  // Started after the first paint, with placeholders on it: the page is on screen at
-  // other heights, and holding the stored ones would make it jump. That wait is left
-  // as it is, and learnt from.
-  alone = there.size > 0 && (performance.getEntriesByType("paint").length > 0 || [...there].some((b) => b.getAnimations({ subtree: true }).some((a) => a.startTime !== null)));
+  [page] = place();
+  key = urlKey(...place());
+  // Started after the first paint, with placeholders on it and nothing remembered
+  // for this page: holding a guessed height would make it jump, so that wait is
+  // left as it is. A page already seen is covered even then: the remembered
+  // shapes are what the next visit is for, including a reload.
+  const known = layouts().some((l) => distance(l.u, key) <= 1 && (l.k === WINDOW || l.p === undefined));
+  alone = !known && there.size > 0 && (performance.getEntriesByType("paint").length > 0 || [...there].some((b) => b.getAnimations({ subtree: true }).some((a) => a.startTime !== null)));
   if (blank) begin();
   if (blank || there.size) sweep([], false, there);
 

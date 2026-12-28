@@ -78,7 +78,9 @@ export function scan(root: Element, depth: number, isPlaceholder: (el: Element) 
       const radius = Math.min(px(css.borderTopLeftRadius) * (css.borderTopLeftRadius.endsWith("%") ? r.width / 100 : 1), 999);
       const tag = el.tagName.toUpperCase();
       // A picture that fills a card with round corners is cut by them.
-      if (SOLID.test(tag)) return void add(BARS, l, t, rr, b, Math.max(radius || 4, l <= cl && rr >= cr ? round : 0), el);
+      // A button that is only a row (clear, not a painted control, wide or with several children) is walked like a div.
+      const row = tag === "BUTTON" && clear(css.backgroundColor) && !(px(css.borderTopWidth) && px(css.borderRightWidth) && px(css.borderBottomWidth) && px(css.borderLeftWidth) && !clear(css.borderTopColor)) && (r.width > 360 || el.childElementCount > 1);
+      if (SOLID.test(tag) && !row) return void add(BARS, l, t, rr, b, Math.max(radius || 4, l <= cl && rr >= cr ? round : 0), el);
       if (!TABLE.test(tag)) {
         // A shadow without blur or spread is a hairline on one side, not a card.
         const shadow = css.boxShadow;

@@ -40,6 +40,17 @@ test("the same address wins, then another query, then a similar page", () => {
   assert.equal(pick([other], "/shop/products/mug", "9"), undefined, "but only when both wait the same way");
 });
 
+test("the same path with another detail query still picks that query's layout", () => {
+  const at = (q) => urlKey("/changes", q);
+  const a = layout({ u: at("?detail=a"), b: pack(table(2)), z: sketch(table(2)) });
+  const b = layout({ u: at("?detail=b"), b: pack(cards(3)), z: sketch(cards(3)) });
+  const pick = (q) => best([a, b], wait({ u: at(q) }));
+  assert.equal(pick("?detail=a"), a);
+  assert.equal(pick("?detail=b"), b);
+  assert.equal(distance(at("?detail=a"), at("?detail=b")), 1);
+  assert.ok(pick("?detail=c"), "another query of the same page still finds a layout");
+});
+
 test("a layout for another width, text size or container is not used", () => {
   const all = [layout()];
   const u = urlKey("/a/b", "");

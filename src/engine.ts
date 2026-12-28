@@ -436,7 +436,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       const solid = real.filter((l) => isCard(l.bone) && !hide.some((h) => h.contains(l.el)));
       const held: [Element, Layout][] = alone ? [] : [...hits].filter(([inner]) => inner !== el && el.contains(inner));
       // A card that stays, as a table with its head does, is as tall as it was remembered.
-      if (!alone && !news) for (const { el: card, bone: o } of solid) {
+      if (!alone) for (const { el: card, bone: o } of solid) {
         if (card === el || held.some(([h]) => h === card) || !mine.some((b) => card.contains(b))) continue;
         const was = bones.filter((b) => isCard(b) && [1, 2, 3].every((i) => Math.abs(b[i]! - o[i]!) <= 1)).sort((a, b) => b[4] - a[4])[0];
         if (!was || Math.abs(was[4] - o[4]) <= 1) continue;

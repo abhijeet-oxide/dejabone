@@ -567,7 +567,7 @@ describe("robust", { concurrency: 4 }, () => {
     });
   }
 
-  it("started on a page that waits already, it leaves that wait alone and draws the next one", async () => {
+  it("started on a page that waits already, it draws that wait without moving it, and draws the next one", async () => {
     const v = await own(here, "late-start", `const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
       m.innerHTML = "<section><h1>Title</h1>${B}</section>"; await frame(); await frame(); await wait(50);
       const { dejabone } = await import("/dejabone.js"); dejabone(); await wait(400);
@@ -576,7 +576,8 @@ describe("robust", { concurrency: 4 }, () => {
     await v.learnt();
     await v.go(1_200);
     await v.page.waitForTimeout(350);
-    assert.equal(await v.bars(), 0, "what was on screen first stays as it is");
+    assert.ok(await v.bars(), "what was on screen first is drawn too");
+    assert.equal(await v.page.evaluate(() => window.__cls), 0, "and nothing on it moved");
     await v.page.waitForTimeout(800);
     assert.ok(await v.bars(), "the next wait is drawn");
     await v.page.waitForTimeout(1_500);

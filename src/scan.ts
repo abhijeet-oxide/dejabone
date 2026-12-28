@@ -11,11 +11,6 @@ export interface Leaf {
   /** all of it, where a bar is only as tall as the letters: left, top, right, bottom */
   box: [number, number, number, number];
   el: Element;
-  /**
-   * A surface that wraps other shapes. Its fill would hide every row inside, so
-   * only its border and shadow are kept (see `openFrames`).
-   */
-  frame?: boolean;
 }
 
 const SOLID = /^(IMG|SVG|CANVAS|VIDEO|IFRAME|BUTTON|INPUT|SELECT|TEXTAREA|PROGRESS|HR)$/;
@@ -82,21 +77,43 @@ export function scan(root: Element, depth: number, isPlaceholder: (el: Element) 
       const [l, t, rr, b] = [Math.max(r.left, cl), Math.max(r.top, ct), Math.min(r.right, cr), Math.min(r.bottom, cb)];
       const radius = Math.min(px(css.borderTopLeftRadius) * (css.borderTopLeftRadius.endsWith("%") ? r.width / 100 : 1), 999);
       const tag = el.tagName.toUpperCase();
+      // A shadow without blur or spread is a hairline on one side, not a card.
+      const shadow = css.boxShadow;
+      const [sy = 0, blur = 0, spread = 0] = shadow === "none" ? [] : (/(-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px (-?[\d.]+)px/.exec(shadow) ?? []).slice(2).map(Number);
+      const line = shadow !== "none" && !blur && !spread;
+      const raised = Boolean(blur);
+      const boxed = raised || Boolean(spread) || !clear(css.backgroundColor) || (px(css.borderTopWidth) > 0 && px(css.borderBottomWidth) > 0 && px(css.borderLeftWidth) > 0 && !clear(css.borderTopColor));
+      // A row or a card that can be pressed is often a button. Drawn as one, a list of them is a grey slab.
+      const holder = tag === "BUTTON" && (boxed ? el.childElementCount > 1 && (r.height > 48 || r.width > 360) : css.backgroundImage === "none" && Boolean(el.textContent?.trim()));
+      if (tag === "SVG" && Math.max(r.width, r.height) > 48) {
+        // Lines that join one box to the next fill nothing.
+        if (Math.min(r.width, r.height) <= 48) {
+          if (strokes(el)) return;
+        } else {
+          const marks = diagram(el, r);
+          if (marks) {
+            for (const [kind, m, ink] of marks) {
+              const top = m.top + (m.height - ink) / 2;
+              add(kind, Math.max(m.left, l), Math.max(top, t), Math.min(m.right, rr), Math.min(top + ink, b), kind === RULE ? 0 : 4, el);
+            }
+            return;
+          }
+        }
+      }
+      // What an editor keeps out of sight, or lays over its text, is no picture.
+      if (!boxed && (tag === "TEXTAREA" || tag === "INPUT" || tag === "CANVAS") && (el.getAttribute("aria-hidden") === "true" || (tag === "CANVAS" && el.parentElement?.getAttribute("role") === "presentation"))) return;
       // A picture that fills a card with round corners is cut by them.
-      if (SOLID.test(tag)) return void add(BARS, l, t, rr, b, Math.max(radius || 4, l <= cl && rr >= cr ? round : 0), el);
+      if (SOLID.test(tag) && !holder) return void add(BARS, l, t, rr, b, Math.max(radius || 4, l <= cl && rr >= cr ? round : 0), el);
       if (!TABLE.test(tag)) {
-        // A shadow without blur or spread is a hairline on one side, not a card.
-        const shadow = css.boxShadow;
-        const [sy = 0, blur = 0, spread = 0] = shadow === "none" ? [] : (/(-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px (-?[\d.]+)px/.exec(shadow) ?? []).slice(2).map(Number);
-        const line = shadow !== "none" && !blur && !spread;
-        const raised = Boolean(blur);
         // What cannot be seen is no line, and under a word it is only how a link looks.
         const edge = (width: string, color: string) => css.display !== "inline" && px(width) > 0 && !clear(color);
-        const boxed = raised || Boolean(spread) || !clear(css.backgroundColor) || (px(css.borderTopWidth) > 0 && px(css.borderBottomWidth) > 0 && px(css.borderLeftWidth) > 0 && !clear(css.borderTopColor));
-        if (boxed && r.height <= 48 && r.width <= 360) return void add(BARS, l, t, rr, b, radius || 4, el);
-        if (boxed && r.height > 48) add(raised ? RAISED : FLAT, l, t, rr, b, radius, el);
-        if (!boxed && (edge(css.borderBottomWidth, css.borderBottomColor) || (line && sy > 0))) add(RULE, l, b - 1, rr, b, 0, el);
-        if (!boxed && (edge(css.borderTopWidth, css.borderTopColor) || (line && sy < 0))) add(RULE, l, t, rr, t + 1, 0, el);
+        const small = boxed && r.height <= 48 && r.width <= 360;
+        // A tinted strip across its row or column is a row or a cell, not a pill.
+        const strip = small && !radius && !raised && !spread && !px(css.borderLeftWidth) && Boolean(el.textContent?.trim()) && flush(el, r);
+        if (small && !strip) return void add(BARS, l, t, rr, b, radius || 4, el);
+        if (boxed && (r.height > 48 || holder)) add(raised ? RAISED : FLAT, l, t, rr, b, radius, el);
+        if ((!boxed || strip) && (edge(css.borderBottomWidth, css.borderBottomColor) || (line && sy > 0))) add(RULE, l, b - 1, rr, b, 0, el);
+        if ((!boxed || strip) && (edge(css.borderTopWidth, css.borderTopColor) || (line && sy < 0))) add(RULE, l, t, rr, t + 1, 0, el);
       }
       if (tag === "TR") {
         if (el.parentElement?.tagName === "THEAD") add(HEAD, l, t, rr, b, 0, el);
@@ -127,57 +144,76 @@ export function scan(root: Element, depth: number, isPlaceholder: (el: Element) 
   };
   const all = Number.POSITIVE_INFINITY;
   walk(root, -all, -all, all, all);
-  return openFrames(out);
+  return out;
 }
 
-/**
- * A solid fill that wraps rows, tiles or nested cards paints a slab over them.
- * Those surfaces keep their border and shadow; their fill is dropped. A surface
- * with neither border nor shadow and a fill that only framed its children is
- * removed entirely. An ordinary card with a picture and a line of text keeps
- * its fill: only nested cards, or a roomy surface with row rules / a dense
- * list inside, count as a frame.
- */
-export function openFrames(leaves: Leaf[]): Leaf[] {
-  for (const leaf of leaves) {
-    if (!isCard(leaf.bone)) continue;
-    const [, x, y, w, h] = leaf.bone;
-    let bars = 0;
-    let barArea = 0;
-    let nested = 0;
-    let rules = 0;
-    for (const other of leaves) {
-      if (other === leaf) continue;
-      const [, ox, oy, ow, oh] = other.bone;
-      if (ox < x - 1 || oy < y - 1 || ox + ow > x + w + 1 || oy + oh > y + h + 1) continue;
-      if (isCard(other.bone)) nested++;
-      else if (other.bone[0] === RULE) rules++;
-      else if (isBar(other.bone)) {
-        bars++;
-        barArea += ow * oh;
+const MARKS = "path,line,rect,circle,ellipse,polygon,polyline,text,use,image";
+const strokes = (svg: Element) => {
+  const all = [...svg.querySelectorAll(MARKS)];
+  return all.length > 0 && all.every((s) => s.tagName === "line" || getComputedStyle(s).fill === "none");
+};
+
+/** A chart or a diagram with words in it is drawn as its marks. A picture that fills its box is one. */
+function diagram(svg: Element, box: DOMRect): [number, DOMRect, number][] | undefined {
+  if (!svg.querySelector("text")) return;
+  const all = svg.querySelectorAll(MARKS);
+  if (all.length > 300) return;
+  const out: [number, DOMRect, number][] = [];
+  for (const m of all) {
+    if (m.closest("defs,clipPath,mask,pattern,symbol")) continue;
+    const c = getComputedStyle(m);
+    if (c.display === "none" || c.visibility === "hidden" || c.opacity === "0") continue;
+    const r = m.getBoundingClientRect();
+    if (m.tagName === "text") {
+      const range = m.ownerDocument.createRange();
+      for (const n of m.querySelectorAll("tspan").length ? [...m.querySelectorAll("tspan")] : [m]) {
+        const t = n.firstChild;
+        if (t?.nodeType !== 3 || !t.textContent?.trim()) continue;
+        range.selectNodeContents(t);
+        const ink = px(getComputedStyle(n).fontSize) * 0.72;
+        for (const line of range.getClientRects()) out.push([BARS, line, ink]);
       }
+      continue;
     }
-    const roomy = h > 100 || w * h > 40_000;
-    if (nested > 0 || (roomy && (rules >= 2 || (bars >= 8 && barArea > w * h * 0.15)))) leaf.frame = true;
+    const filled = m.tagName === "image" || m.tagName === "use" || (m.tagName !== "line" && c.fill !== "none" && !clear(c.fill) && c.fillOpacity !== "0");
+    if (filled) {
+      if (r.width * r.height > (box.width * box.height) / 2) return;
+      out.push([BARS, r, r.height]);
+    } else if (c.stroke !== "none" && !clear(c.stroke) && r.height <= 2) out.push([RULE, r, 1]);
   }
-  return leaves.filter((leaf) => {
-    if (!leaf.frame) return true;
-    const css = getComputedStyle(leaf.el);
-    const border = px(css.borderTopWidth) > 0 && px(css.borderLeftWidth) > 0 && !clear(css.borderTopColor);
-    const shadow = css.boxShadow !== "none";
-    // No edge left to draw: the slab would only hide what is inside.
-    if (!border && !shadow) return false;
-    return true;
-  });
+  return out.some((m) => m[0] === BARS) ? out : undefined;
 }
+
+const flush = (el: Element, r: DOMRect) => {
+  const p = el.parentElement?.getBoundingClientRect();
+  return Boolean(p && (Math.abs(p.width - r.width) <= 2 || Math.abs(p.height - r.height) <= 2));
+};
+
+/** Said to a screen reader only: a box of a pixel, cut away. */
+export const spoken = (el: Element) => {
+  const r = el.getBoundingClientRect();
+  if (r.width > 1 || r.height > 1 || !r.width) return false;
+  const c = getComputedStyle(el);
+  return c.clipPath !== "none" || c.clip !== "auto" || c.overflow !== "visible";
+};
 
 /** Whether anything but placeholders is in it, on screen or not. What cannot be told quickly is taken for real. */
 export function holdsReal(el: Element, isPlaceholder: (el: Element) => boolean): boolean {
   let looks = 0;
+  // Words for a screen reader, or kept unseen to hold a line's height, are nothing to look at.
+  const seen = (at: Element) => {
+    if (!at.checkVisibility({ visibilityProperty: true }) && getComputedStyle(at).display !== "contents") return false;
+    for (let e: Element | null = at; e; e = e.parentElement) {
+      if (spoken(e)) return false;
+      if (e === el) break;
+    }
+    return true;
+  };
   const walk = (at: Element): boolean => {
-    if (++looks > MAX_LOOKS || SOLID.test(at.tagName.toUpperCase())) return true;
+    if (++looks > MAX_LOOKS) return true;
+    if (SOLID.test(at.tagName.toUpperCase())) return seen(at);
     for (const n of inside(at)) {
-      if (n.nodeType === 3 ? (n as Text).data.trim() : n.nodeType === 1 && !SKIP.test((n as Element).tagName) && !isPlaceholder(n as Element) && walk(n as Element)) return true;
+      if (n.nodeType === 3 ? (n as Text).data.trim() && seen(at) : n.nodeType === 1 && !SKIP.test((n as Element).tagName) && !isPlaceholder(n as Element) && walk(n as Element)) return true;
     }
     return false;
   };
@@ -253,10 +289,9 @@ export function coats(leaves: Leaf[], ground: string): string | undefined {
   const cards = leaves.filter((l) => isCard(l.bone));
   if (!cards.length) return undefined;
   const kinds: string[] = [];
-  const order = cards.map(({ el, frame }) => {
+  const order = cards.map(({ el }) => {
     const c = getComputedStyle(el);
-    // A frame keeps the edge of the card; a solid fill would hide every row inside.
-    const coat = [frame ? "transparent" : c.backgroundColor, px(c.borderTopWidth) && px(c.borderLeftWidth) ? `${c.borderTopWidth} solid ${c.borderTopColor}` : "", c.boxShadow === "none" ? "" : c.boxShadow].join("~");
+    const coat = [c.backgroundColor, px(c.borderTopWidth) && px(c.borderLeftWidth) ? `${c.borderTopWidth} solid ${c.borderTopColor}` : "", c.boxShadow === "none" ? "" : c.boxShadow].join("~");
     const at = kinds.indexOf(coat);
     return at < 0 ? kinds.push(coat) - 1 : at;
   });

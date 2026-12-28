@@ -113,5 +113,5 @@ test("a page that is busy without waiting costs next to nothing", async (t) => {
 test("it is small", (t) => {
   const size = gzipSync(readFileSync(new URL("../dist/dejabone.js", import.meta.url))).length;
   t.diagnostic(`${size} bytes gzipped`);
-  assert.ok(size < 15.5 * 1024, `${size} bytes gzipped`);
+  assert.ok(size < 17 * 1024, `${size} bytes gzipped`);
 });

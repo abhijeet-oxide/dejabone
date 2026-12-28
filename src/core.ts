@@ -162,6 +162,24 @@ export function overlap(a: Bone[], b: Bone[]): number {
   return total ? Math.min(1, (2 * shared) / total) : 1;
 }
 
+const within = (a: Bone, b: Bone) => a[1] >= b[1] - 1 && a[2] >= b[2] - 1 && a[1] + a[3] <= b[1] + b[3] + 1 && a[2] + a[4] <= b[2] + b[4] + 1;
+/** Two boxes that share some of their room, and neither holds the other. */
+export const crosses = (a: Bone, b: Bone) => a[1] < b[1] + b[3] - 1 && b[1] < a[1] + a[3] - 1 && a[2] < b[2] + b[4] - 1 && b[2] < a[2] + a[4] - 1 && !within(a, b) && !within(b, a);
+
+/** Bars moved closer in a narrower box end before the next one on their line, and before the box's edge. */
+export function squeeze(was: Bone[], now: Bone[], from: number, to: number): Bone[] {
+  now.forEach((b, i) => {
+    if (b[0] !== BARS) return;
+    const a = was[i]!;
+    let end = a[1] + a[3] <= from ? Math.min(b[1] + b[3], to) : b[1] + b[3];
+    was.forEach((c, j) => {
+      if (c[0] === BARS && c[1] >= a[1] + a[3] && c[2] < a[2] + a[4] && a[2] < c[2] + c[4]) end = Math.min(end, now[j]![1] - 1);
+    });
+    b[3] = Math.max(1, end - b[1]);
+  });
+  return now;
+}
+
 /**
  * The best guess for a page never seen, from the ones like it: the one that
  * agrees most with all the others. No other of them has a smaller expected

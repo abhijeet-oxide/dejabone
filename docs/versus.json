@@ -9,7 +9,7 @@
  },
  "bones": 3491,
  "capture": 12614,
- "shapes": 6884,
+ "shapes": 7083,
  "learn": 48279,
  "tools": {
   "none": {
@@ -18,7 +18,7 @@
    "busy": 0
   },
   "dejabone": {
-   "size": 16475,
+   "size": 18002,
    "same": {
     "share": 100,
     "off": 0,

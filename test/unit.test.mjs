@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { build } from "esbuild";
 
 const { outputFiles } = await build({ stdin: { contents: 'export * from "./core.ts"; export { outline } from "./draw.ts";', resolveDir: "src" }, bundle: true, write: false, format: "esm" });
-const { align, alike, best, distance, extend, hash, journey, MAX_CHARS, outline, overlap, pack, remember, sketch, trim, typical, unpack, urlKey } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`);
+const { align, alike, best, crosses, squeeze, distance, extend, hash, journey, MAX_CHARS, outline, overlap, pack, remember, sketch, trim, typical, unpack, urlKey } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`);
 const { dejabone, forget } = await import("../dist/index.js");
 
 const table = (rows, y0 = 0) => Array.from({ length: rows }, (_, i) => [
@@ -176,4 +176,30 @@ test("rows go on past what was stored, in step, and cheaply however far", () => 
 test("alike is about columns, not about rows or words", () => {
   assert.ok(alike(sketch(table(3)), sketch(table(30, 7))));
   assert.ok(!alike(sketch(table(3)), sketch(cards(3))));
+});
+
+test("two cards cross when they share room and neither holds the other", () => {
+  const card = [1, 0, 0, 400, 200, 8];
+  assert.equal(crosses(card, [1, 0, 150, 400, 200, 8]), true, "one card over the edge of another");
+  assert.equal(crosses(card, [1, 20, 20, 100, 60, 8]), false, "a card inside another");
+  assert.equal(crosses([1, 20, 20, 100, 60, 8], card), false);
+  assert.equal(crosses(card, [1, 0, 200, 400, 100, 8]), false, "one under the other");
+  assert.equal(crosses(card, [1, 400, 0, 100, 200, 8]), false, "side by side");
+});
+
+test("bars moved closer in a narrower box do not run into each other", () => {
+  const was = [[0, 0, 10, 290, 10, 4], [0, 300, 10, 290, 10, 4], [0, 700, 40, 300, 10, 4], [1, 0, 0, 1000, 100, 8]];
+  const now = was.map(([k, x, y, w, h, r]) => [k, Math.round(x * 0.9), y, k ? w * 0.9 : w, h, r]);
+  const out = squeeze(was, now, 1000, 900);
+  assert.ok(out[0][1] + out[0][3] < out[1][1], "the first bar ends before the second");
+  assert.equal(out[1][3], 290, "a bar with room keeps its width");
+  assert.ok(out[2][1] + out[2][3] <= 900, "a bar ends inside the box");
+  assert.equal(out[3][3], 900, "cards are left as they are");
+});
+
+test("a page seen once is drawn on every return to it, whatever led there", () => {
+  const seen = remember([], layout({ x: undefined }), "abc~");
+  assert.equal(best(seen, wait({ x: "~" }))?.b, seen[0].b);
+  assert.equal(best(seen, wait({ x: "def~123", s: () => "9" }))?.b, seen[0].b);
+  assert.equal(best([], wait()), undefined, "a page never seen has nothing to draw");
 });

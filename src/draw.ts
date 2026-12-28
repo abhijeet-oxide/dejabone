@@ -76,12 +76,14 @@ export function picture(sheets: Sheet[], tone: Tone, top: number, width: number,
       const r = Math.min(r0, w / 2, h / 2);
       const [color, border] = coat(n) ?? [];
       const at = (dy = 0, grow = 0) => `<rect x="${x - grow}" y="${y + dy - grow}" width="${w + 2 * grow}" height="${h + 2 * grow}" rx="${r + grow}"`;
-      if (kind === RAISED) cards += `${at(1.5, 1)} fill="#000" fill-opacity=".035"/>${at(0.5, 0.5)} fill="#000" fill-opacity=".05"/>`;
+      const open = color === "transparent";
+      // A frame around rows: keep its shadow and border, never a solid fill that hides them.
+      if (kind === RAISED && !open) cards += `${at(1.5, 1)} fill="#000" fill-opacity=".035"/>${at(0.5, 0.5)} fill="#000" fill-opacity=".05"/>`;
       const line = /^([\d.]+)px solid (.+)$/.exec(border ?? "");
       if (line) {
         const lw = Number(line[1]);
-        cards += `<rect x="${x + lw / 2}" y="${y + lw / 2}" width="${Math.max(0, w - lw)}" height="${Math.max(0, h - lw)}" rx="${Math.max(0, r - lw / 2)}" fill="${attr(color || "none")}" stroke="${attr(line[2]!)}" stroke-width="${lw}"/>`;
-      } else cards += `${at()} ${color ? `fill="${attr(color)}"` : ink(tone, 0.03)}/>`;
+        cards += `<rect x="${x + lw / 2}" y="${y + lw / 2}" width="${Math.max(0, w - lw)}" height="${Math.max(0, h - lw)}" rx="${Math.max(0, r - lw / 2)}" fill="${attr(open || !color ? "none" : color)}" stroke="${attr(line[2]!)}" stroke-width="${lw}"/>`;
+      } else if (!open) cards += `${at()} ${color ? `fill="${attr(color)}"` : ink(tone, 0.03)}/>`;
     }
   }
   const path = (kind: number, alpha: number) => {

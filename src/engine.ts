@@ -963,7 +963,12 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       alone = false;
       there.clear();
     }
-    if (watched.size && !alone && (fresh.length || landed || open.size)) {
+    // A late install (dynamic import after first paint) sees placeholders already
+    // on screen. With the default delay those are left alone, so the page does
+    // not jump to a held height. An app that asks for delay 0 (its own page
+    // change already covers the wait) wants the remembered page at once: that
+    // is every hard refresh of a shell that loads this module after paint.
+    if (watched.size && (fresh.length || landed || open.size)) {
       // First, because it moves everything below it to where it will be.
       expect();
       const e = env();
@@ -986,7 +991,12 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
           }
         }
       }
-      cover(chosen);
+      if (alone && hold > 0) {
+        // Placeholders were already painted; holding a stored height would jump.
+      } else {
+        alone = false;
+        cover(chosen);
+      }
     }
     apply();
     lock();
@@ -1151,8 +1161,9 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
   blank = !there.size && (!doc.body || !look(doc.body, win.innerHeight, { max: 1 }).length);
   starts = blank;
   // Started after the first paint, with placeholders on it: the page is on screen at
-  // other heights, and holding the stored ones would make it jump. That wait is left
-  // as it is, and learnt from.
+  // other heights. Without a remembered layout, holding a guess would make it jump,
+  // so that wait is left as it is and learnt from. With one (the usual case after a
+  // hard refresh that loads this module late), the remembered page replaces it.
   alone = there.size > 0 && (performance.getEntriesByType("paint").length > 0 || [...there].some((b) => b.getAnimations({ subtree: true }).some((a) => a.startTime !== null)));
   if (blank) begin();
   if (blank || there.size) sweep([], false, there);

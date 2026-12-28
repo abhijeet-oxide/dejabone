@@ -11,6 +11,11 @@ export interface Leaf {
   /** all of it, where a bar is only as tall as the letters: left, top, right, bottom */
   box: [number, number, number, number];
   el: Element;
+  /**
+   * A surface that wraps other shapes. Its fill would hide every row inside, so
+   * only its border and shadow are kept (see `openFrames`).
+   */
+  frame?: boolean;
 }
 
 const SOLID = /^(IMG|SVG|CANVAS|VIDEO|IFRAME|BUTTON|INPUT|SELECT|TEXTAREA|PROGRESS|HR)$/;
@@ -122,7 +127,48 @@ export function scan(root: Element, depth: number, isPlaceholder: (el: Element) 
   };
   const all = Number.POSITIVE_INFINITY;
   walk(root, -all, -all, all, all);
-  return out;
+  return openFrames(out);
+}
+
+/**
+ * A solid fill that wraps rows, tiles or nested cards paints a slab over them.
+ * Those surfaces keep their border and shadow; their fill is dropped. A surface
+ * with neither border nor shadow and a fill that only framed its children is
+ * removed entirely. An ordinary card with a picture and a line of text keeps
+ * its fill: only nested cards, or a roomy surface with row rules / a dense
+ * list inside, count as a frame.
+ */
+export function openFrames(leaves: Leaf[]): Leaf[] {
+  for (const leaf of leaves) {
+    if (!isCard(leaf.bone)) continue;
+    const [, x, y, w, h] = leaf.bone;
+    let bars = 0;
+    let barArea = 0;
+    let nested = 0;
+    let rules = 0;
+    for (const other of leaves) {
+      if (other === leaf) continue;
+      const [, ox, oy, ow, oh] = other.bone;
+      if (ox < x - 1 || oy < y - 1 || ox + ow > x + w + 1 || oy + oh > y + h + 1) continue;
+      if (isCard(other.bone)) nested++;
+      else if (other.bone[0] === RULE) rules++;
+      else if (isBar(other.bone)) {
+        bars++;
+        barArea += ow * oh;
+      }
+    }
+    const roomy = h > 100 || w * h > 40_000;
+    if (nested > 0 || (roomy && (rules >= 2 || (bars >= 8 && barArea > w * h * 0.15)))) leaf.frame = true;
+  }
+  return leaves.filter((leaf) => {
+    if (!leaf.frame) return true;
+    const css = getComputedStyle(leaf.el);
+    const border = px(css.borderTopWidth) > 0 && px(css.borderLeftWidth) > 0 && !clear(css.borderTopColor);
+    const shadow = css.boxShadow !== "none";
+    // No edge left to draw: the slab would only hide what is inside.
+    if (!border && !shadow) return false;
+    return true;
+  });
 }
 
 /** Whether anything but placeholders is in it, on screen or not. What cannot be told quickly is taken for real. */
@@ -207,9 +253,10 @@ export function coats(leaves: Leaf[], ground: string): string | undefined {
   const cards = leaves.filter((l) => isCard(l.bone));
   if (!cards.length) return undefined;
   const kinds: string[] = [];
-  const order = cards.map(({ el }) => {
+  const order = cards.map(({ el, frame }) => {
     const c = getComputedStyle(el);
-    const coat = [c.backgroundColor, px(c.borderTopWidth) && px(c.borderLeftWidth) ? `${c.borderTopWidth} solid ${c.borderTopColor}` : "", c.boxShadow === "none" ? "" : c.boxShadow].join("~");
+    // A frame keeps the edge of the card; a solid fill would hide every row inside.
+    const coat = [frame ? "transparent" : c.backgroundColor, px(c.borderTopWidth) && px(c.borderLeftWidth) ? `${c.borderTopWidth} solid ${c.borderTopColor}` : "", c.boxShadow === "none" ? "" : c.boxShadow].join("~");
     const at = kinds.indexOf(coat);
     return at < 0 ? kinds.push(coat) - 1 : at;
   });

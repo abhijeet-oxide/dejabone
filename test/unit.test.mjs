@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { build } from "esbuild";
 
 const { outputFiles } = await build({ stdin: { contents: 'export * from "./core.ts"; export { outline } from "./draw.ts";', resolveDir: "src" }, bundle: true, write: false, format: "esm" });
-const { align, alike, best, crosses, squeeze, distance, extend, hash, journey, MAX_CHARS, outline, overlap, pack, remember, sketch, trim, typical, unpack, urlKey } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`);
+const { align, alike, best, crosses, squeeze, distance, extend, hash, journey, MAX_CHARS, outline, overlap, pack, remember, sketch, tidy, trim, typical, unpack, urlKey } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`);
 const { dejabone, forget } = await import("../dist/index.js");
 
 const table = (rows, y0 = 0) => Array.from({ length: rows }, (_, i) => [
@@ -195,6 +195,38 @@ test("bars moved closer in a narrower box do not run into each other", () => {
   assert.equal(out[1][3], 290, "a bar with room keeps its width");
   assert.ok(out[2][1] + out[2][3] <= 900, "a bar ends inside the box");
   assert.equal(out[3][3], 900, "cards are left as they are");
+});
+
+test("texts next to each other are one clean shape, and what is no text keeps its distance", () => {
+  // "3 unique (3 fixable)": a bold figure, small print, a bold bracket, each at its own height.
+  assert.deepEqual(tidy([[0, 100, 20, 8, 10, 4], [0, 112, 22, 40, 8, 4], [0, 155, 20, 12, 10, 4]]), [[0, 100, 22, 67, 8, 4]], "one line of words is one bar, as high as most of it");
+  // A label and its tag.
+  const apart = tidy([[0, 0, 26, 80, 9, 4], [0, 81, 20, 50, 22, 6]]);
+  assert.deepEqual(apart.sort((a, b) => a[1] - b[1]), [[0, 0, 26, 77, 9, 4], [0, 81, 20, 50, 22, 6]], "a tag keeps its own shape, and the words end before it");
+  // A title with small print right under it.
+  const [title, print] = tidy([[0, 0, 0, 120, 17, 4], [0, 0, 18, 200, 9, 4]]);
+  assert.ok(print[2] - title[2] - title[4] >= 2, "a line under another one is one of its own");
+  // The count on the corner of a bell.
+  assert.deepEqual(tidy([[0, 0, 4, 24, 24, 4], [0, 14, 0, 14, 14, 7]]), [[0, 0, 4, 24, 24, 4]]);
+  assert.deepEqual(tidy([]), []);
+});
+
+test("tidying leaves alone what stands apart, and cards, and gives the same again", () => {
+  const page = [...table(3), [1, 0, 0, 900, 200, 8], [3, 0, 199, 900, 1, 0], [0, 0, 300, 22, 22, 4], [0, 26, 300, 22, 22, 4]];
+  const sort = (b) => [...b].sort((p, q) => p[0] - q[0] || p[2] - q[2] || p[1] - q[1]);
+  assert.deepEqual(sort(tidy(page)), sort(page));
+  let seed = 7;
+  const rnd = (n) => (seed = (seed * 16807) % 2147483647) % n;
+  for (let i = 0; i < 2_000; i++) {
+    const some = Array.from({ length: 25 }, () => [0, rnd(300), rnd(120), 1 + rnd(90), 1 + rnd(26), [4, 4, 7][rnd(3)]]);
+    const before = JSON.stringify(some);
+    const out = tidy(some);
+    assert.equal(JSON.stringify(some), before, "what is remembered is not changed");
+    for (const [j, a] of out.entries()) for (const b of out.slice(j + 1)) {
+      const [w, h] = [1, 2].map((k) => Math.min(a[k] + a[k + 2], b[k] + b[k + 2]) - Math.max(a[k], b[k]));
+      assert.ok(w <= 0 || h <= 0, `round ${i}: ${a} and ${b} run into each other`);
+    }
+  }
 });
 
 test("a page seen once is drawn on every return to it, whatever led there", () => {

@@ -206,6 +206,26 @@ describe("fidelity", { concurrency: 3 }, () => {
     await v.close();
   });
 
+  // automation-platform, 2026-12: "3 unique (3 fixable) | 3 total", each part in its own size, was a row of dented stubs.
+  test("texts of other sizes next to each other are drawn as clean shapes, apart from what is no text", async () => {
+    const css = `<style>.r{display:flex;align-items:center;margin:0 0 14px}.r b{font-size:14px}.r small{font-size:11px;margin:0 3px}.tag{border:1px solid #ccc;border-radius:6px;padding:3px 8px;font-size:12px}.tight{line-height:12px;font-size:16px;margin:0 0 14px}.tight small{display:block;font-size:12px;line-height:9px}</style>`;
+    const line = "<div class=r><b>3</b><small>unique</small><b>(3</b><small>fixable</small><b>)</b></div><div class=r><span>Status of it</span><span class=tag>Ready</span></div><div class=tight>A title<small>with small print under it</small></div>";
+    const v = await own(here, "fidelity-near", `m.innerHTML = "<div class=bone></div>".repeat(3); await wait(W()); m.innerHTML = ${JSON.stringify(line.repeat(3))}`, { head: css });
+    await v.go();
+    await v.learnt();
+    await v.go(2_000);
+    await v.page.waitForTimeout(700);
+    await shot(v.page, "near");
+    const shapes = await drawn(v.page);
+    const near = shapes.flatMap((a, i) => shapes.slice(i + 1).filter((b) => {
+      const [x, y] = [["x", "w"], ["y", "h"]].map(([k, l]) => Math.max(a[k], b[k]) - Math.min(a[k] + a[l], b[k] + b[l]));
+      return x < 2 && y < 2;
+    }).map((b) => [a, b]));
+    assert.deepEqual(near, [], "two shapes run into one with a dent in it");
+    assert.equal(shapes.length, 15, "one bar for the figures, two for the text and its tag, two for the title and its print");
+    await v.close();
+  });
+
   test("a card that stays is not crossed by a remembered one", async () => {
     const v = await own(here, "fidelity-cross", `m.innerHTML = '<div class=card style="padding:16px;height:120px"><b>Title</b>${'<span class="ui-skel"></span>'}</div><div class=card style="padding:16px">${'<span class="ui-skel"></span>'}</div>';
       await wait(W()); m.innerHTML = '<div class=card style="padding:16px"><b>Title</b><p>One</p></div><div class=card style="padding:16px"><p>Two</p><p>Three</p></div>'`, { options: OPTIONS, head: CSS });

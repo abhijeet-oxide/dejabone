@@ -238,7 +238,7 @@ Everything here is measured by code in this repository, in Chromium. Your number
 
 | | |
 |---|---|
-| Size | 16.6 kB compressed, no dependencies |
+| Size | 17.0 kB compressed, no dependencies |
 | Storage | 64,000 characters at most |
 | Ten thousand product pages | Under 4,000 characters, and your other pages stay remembered |
 | Memory | About half a megabyte, when full |
@@ -520,6 +520,7 @@ Every push to `main` and every pull request runs all of it. A change that makes 
 | Test | What it holds us to |
 |---|---|
 | `accuracy` | Every shape within a pixel; light, dark and phone |
+| `fidelity` | Clean shapes: words side by side are one bar, and nothing runs into anything else |
 | `compare` | No page jumps, on laptop and phone, and the website's live score is right |
 | `versus` | The comparison with other tools, and that its numbers are still true |
 | `robust` | Every bug we ever found, and every way an app can say "loaded" |

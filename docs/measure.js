@@ -52,6 +52,8 @@ export function pieces(win, root = win.document.querySelector("main")) {
   // A link or a bold word does not break a line of text: what goes straight on is one line.
   return out.reduce((all, p) => {
     const last = all.at(-1);
+    // A line cut off with three dots is told twice: all of it, and what is left before the dots.
+    if (last?.text && p.text && Math.abs(last.y - p.y) <= 1 && Math.abs(last.x - p.x) <= 1 && p.w <= last.w) return all;
     if (last?.text && p.text && Math.abs(last.x + last.w - p.x) <= 2 && Math.abs(last.y + last.h / 2 - p.y - p.h / 2) <= 3) last.w = p.x + p.w - last.x;
     else all.push(p);
     return all;

@@ -180,6 +180,61 @@ export function squeeze(was: Bone[], now: Bone[], from: number, to: number): Bon
   return now;
 }
 
+/** Letters are drawn this low at most; what is taller is a control or a picture, and stays one of its own. */
+const LETTERS = 15;
+/** Two shapes nearer than this read as one with a dent in it. */
+const NEAR = 2;
+
+/**
+ * Shapes as somebody would draw them, not as they were measured. Two texts in
+ * other sizes side by side, or a line close under another, run into one shape
+ * with steps in its edge. So a word goes on in the bar of the word before it,
+ * at the height of the longer one; what is no word keeps a clear gap; and what
+ * lies mostly on something else is left out. No bar ends where nothing did.
+ */
+export function tidy(bones: Bone[]): Bone[] {
+  const bars = bones.filter((b) => b[0] === BARS).map((b) => b.slice() as Bone);
+  // A bar that grew may now reach the next one. Never more turns than this, whatever a store says.
+  for (let more = true, turn = 0; more && turn < 20; turn++) {
+    more = false;
+    bars.sort((p, q) => p[2] - q[2]);
+    for (let i = 0; i < bars.length; i++) {
+      for (let j = i + 1; j < bars.length && bars[j]![2] < bars[i]![2] + bars[i]![4] + NEAR; j++) {
+        if (!bars[i]![3]) break;
+        if (bars[j]![3] && part(bars[i]!, bars[j]!)) more = true;
+      }
+    }
+  }
+  return bones.filter((b) => b[0] !== BARS).concat(bars.filter((b) => b[3] >= 3 && b[4] >= 3));
+}
+
+/** Joins two bars or sets them apart, where they are too near to be told apart. Answers whether it did. */
+function part(high: Bone, low: Bone): boolean {
+  const flat = Math.min(high[4], low[4]);
+  // On one line, or one under the other.
+  const at = (Math.min(high[2] + high[4], low[2] + low[4]) - low[2]) * 2 >= flat ? 1 : 2;
+  const [a, b] = at < 2 && low[1] < high[1] ? [low, high] : [high, low];
+  const gap = b[at] - a[at] - a[at + 2]!;
+  const words = at < 2 && a[4] <= LETTERS && b[4] <= LETTERS && a[5] === 4 && b[5] === 4;
+  if (gap >= (words ? Math.max(4, flat * 0.4) + 0.5 : NEAR) || (at > 1 && (a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1]))) return false;
+  const small = a[3] * a[4] < b[3] * b[4] ? a : b;
+  const long = a[at + 2]! > b[at + 2]! ? a : b;
+  if (words || (at < 2 && Math.abs(a[2] - b[2]) <= 1 && Math.abs(a[4] - b[4]) <= 1)) {
+    // One bar, as high as the longer of the two.
+    const end = Math.max(a[1] + a[3], b[1] + b[3]);
+    for (const k of [2, 4, 5]) a[k] = long[k]!;
+    a[3] = end - a[1];
+    b[3] = 0;
+  } else if (-gap * 2 > small[at + 2]!) small[3] = 0;
+  else {
+    // The longer one gives way.
+    const cut = 5 - at - gap;
+    long[at + 2] = Math.max(0, long[at + 2]! - cut);
+    if (long === b) b[at] += cut;
+  }
+  return true;
+}
+
 /**
  * The best guess for a page never seen, from the ones like it: the one that
  * agrees most with all the others. No other of them has a smaller expected

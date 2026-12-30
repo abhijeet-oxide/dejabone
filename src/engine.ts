@@ -18,7 +18,7 @@
 // clicked, so it can never be in the way. Data is never held back for an
 // animation. And only shapes and colours are stored: no text, and addresses
 // only as hashes.
-import { type Bone, best, blend, crosses, distance, squeeze, expand, extend, hash, journey, type Layout, pack, remember, type Shipped, sketch, trim, unpack, urlKey, valid } from "./core.js";
+import { type Bone, best, blend, crosses, distance, squeeze, expand, extend, hash, journey, type Layout, pack, remember, type Shipped, sketch, tidy, trim, unpack, urlKey, valid } from "./core.js";
 import { BASE, inkColor, LEAVE, LEAVING, leave, none, outline, rules, type Tone } from "./draw.js";
 import { childAt, clear, coatOf, coats, gaps, holdsReal, isBar, isCard, type Leaf, nameOf, pathOf, px, resolve, same, scan, segment, selector, spoken, TABLE } from "./scan.js";
 
@@ -451,13 +451,15 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       const over = solid.some((l) => drawn.some((b) => isBar(b) && touch(b, l.box)));
       if (over) for (let i = drawn.length - 1; i >= 0; i--) if (isCard(drawn[i]!) && live.some((l) => touch(drawn[i]!, l.box))) drawn.splice(i, 1);
 
+      // Only now: what is real already has been taken out one by one.
+      const shapes = tidy(drawn);
       const tone = toneOf(el);
       const scrolls = /auto|scroll/.test(css.overflowY + css.overflowX);
       const clip = scrolls ? "" : !live.length ? "overflow:clip!important;" : layout.h && el.scrollHeight > layout.h ? "overflow-y:clip!important;" : "";
       const height = Math.max(1, bottom - top);
       // A card held in it may have placed it already.
       const free = css.position === "static" || [...cards].some((c) => c.parent === el && c.free);
-      const parts = rules("&", { ...common(tone), sheets: [{ bones: drawn, coat: coatOf(layout.f, tone.ground) }], top, width: el.clientWidth || Math.round(rect.width), height, live: live.length > 0 || scrolls, over });
+      const parts = rules("&", { ...common(tone), sheets: [{ bones: shapes, coat: coatOf(layout.f, tone.ground) }], top, width: el.clientWidth || Math.round(rect.width), height, live: live.length > 0 || scrolls, over });
       const own = between.has(el) || ["::before", "::after"].some((p) => getComputedStyle(el, p).content !== "none");
       if (own) pause(el);
       // What is said to a screen reader while it waits is still said.
@@ -468,7 +470,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
         return `${stage(el, free, clip)}${[...hide.map(selector), inside].join()}{visibility:hidden!important}${said.length ? `${said.map(selector).join()}{visibility:visible!important}` : ""}`
           + `${[inside, `${inside}::before`, `${inside}::after`, `${inside} *`].join()}{animation:none!important}${parts.replace(/^&|(?<=})&/g, at)}`;
       };
-      regions.set(el, { el, layout, bones: drawn, tone, top, height, css: paint, own, pushes, held, live: live.map((l) => l.bone), count: mine.length });
+      regions.set(el, { el, layout, bones: shapes, tone, top, height, css: paint, own, pushes, held, live: live.map((l) => l.bone), count: mine.length });
     }
     holding = [];
   };
@@ -480,7 +482,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     const l = best(layouts(), { k: WINDOW, u: key, s: () => "0", e: env(), w, v: w, x: "~" });
     if (!l) return;
     const tone = toneOf(doc.body);
-    const bones = fit(l, w);
+    const bones = tidy(fit(l, w));
     const css = rules("html", { ...common(tone), sheets: [{ bones, coat: coatOf(l.f, tone.ground) }], top: 0, width: w, height: win.innerHeight, live: false, over: false, fixed: true });
     window_ = { el: root, layout: l, bones, tone, top: 0, height: win.innerHeight, css: () => css, held: [], live: [], count: 0, own: false, pushes: [] };
   };
@@ -609,7 +611,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       const was = space();
       const room = beside ? layout.m! : px(getComputedStyle(by).getPropertyValue(as)) + layout.m! - was;
       const follows: Card["follows"] = below && layout.n != null ? [below, 0] : undefined;
-      const card: Card = { layout, parent, free: isFree(parent), by, as, room, wide: beside && !follows ? widthOf(parent, layout.w) : undefined, follows, space, was, bones: fit(layout, layout.w), tone: toneOf(parent) };
+      const card: Card = { layout, parent, free: isFree(parent), by, as, room, wide: beside && !follows ? widthOf(parent, layout.w) : undefined, follows, space, was, bones: tidy(fit(layout, layout.w)), tone: toneOf(parent) };
       cards.add(card);
     }
     if (!cards.size) return;
@@ -679,7 +681,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       cards.delete(c);
       settled.add(c.parent);
       if (!came && done) write((all) => all.filter((l) => !(l.p === c.layout.p && l.k === c.layout.k && l.u === c.layout.u)));
-      gone.push({ el: c.parent, rect: places.get(c.parent), from: c.bones, tone: c.tone, to: came ? () => look(came, win.innerHeight, { self: true, soon: true, from: inner(c.parent) }).map((l) => l.bone) : undefined });
+      gone.push({ el: c.parent, rect: places.get(c.parent), from: c.bones, tone: c.tone, to: came ? () => tidy(look(came, win.innerHeight, { self: true, soon: true, from: inner(c.parent) }).map((l) => l.bone)) : undefined });
     }
     return gone;
   };
@@ -1018,10 +1020,10 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
         // A container taller than its content cannot tell.
         const { h, c } = r.layout;
         if ((h || c > r.el.clientHeight + 1) && Math.abs(r.el.scrollHeight - c) < ROW) return undefined;
-        return look(r.el, win.innerHeight, { soon: true }).map((l) => l.bone).filter((b) => !r.live.some((k) => same(k, b)));
+        return tidy(look(r.el, win.innerHeight, { soon: true }).map((l) => l.bone).filter((b) => !r.live.some((k) => same(k, b))));
       } });
     }
-    if (last && !regions.size) gone.push({ el: root, rect: new DOMRect(), from: last.bones, tone: last.tone, to: () => look(doc.body, win.innerHeight, { from: { left: 0, top: 0 }, soon: true }).map((l) => l.bone) });
+    if (last && !regions.size) gone.push({ el: root, rect: new DOMRect(), from: last.bones, tone: last.tone, to: () => tidy(look(doc.body, win.innerHeight, { from: { left: 0, top: 0 }, soon: true }).map((l) => l.bone)) });
     glide([...opened.filter((r) => r.layout.h && r.el.isConnected).map((r) => r.el), ...gone.filter((g) => !g.to && g.el !== root).map((g) => g.el)]);
     if (gone.length) depart(gone);
 

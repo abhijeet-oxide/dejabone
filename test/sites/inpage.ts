@@ -47,7 +47,7 @@ Object.assign(window, { __sites: {
     await wait(150);
     // Heavy pages take their time to be quiet; nothing is learnt before.
     const key = hash(pathOf(root));
-    for (let i = 0; i < 60 && !localStorage["dejabone.v2"]?.includes(`"k":"${key}"`); i++) await sleep(150);
+    for (let i = 0; i < 60 && !localStorage["dejabone.v3"]?.includes(`"k":"${key}"`); i++) await sleep(150);
     await sleep(300);
     const { drawn, tall } = await wait(1_000);
     await frames(3);
@@ -55,7 +55,7 @@ Object.assign(window, { __sites: {
     const real = pieces(window, root);
     const now = root.getBoundingClientRect().height;
     await sleep(700);
-    const stored = localStorage["dejabone.v2"]?.length ?? 0;
+    const stored = localStorage["dejabone.v3"]?.length ?? 0;
     const left = [...document.adoptedStyleSheets].slice(had + 1).reduce((n, s) => n + s.cssRules.length, 0);
     stop();
     return { real, drawn, grew: Math.round(now - tall), stored, left, sheets: document.adoptedStyleSheets.length - had, errors: errors.filter((e) => /dejabone|bone/i.test(e)) };

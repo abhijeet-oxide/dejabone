@@ -22,7 +22,7 @@ import { type Bone, best, blend, crosses, distance, squeeze, expand, extend, has
 import { BASE, inkColor, LEAVE, LEAVING, leave, none, outline, rules, type Tone } from "./draw.js";
 import { childAt, clear, coatOf, coats, gaps, holdsReal, isBar, isCard, type Leaf, nameOf, pathOf, px, resolve, same, scan, segment, selector, spoken, TABLE } from "./scan.js";
 
-export const KEY = "dejabone.v2";
+export const KEY = "dejabone.v3";
 /** What placeholders are called: ours, and those of the common libraries. */
 const KNOWN = [".bone", ".react-loading-skeleton", ".MuiSkeleton-root", ".ant-skeleton", ".chakra-skeleton", ".mantine-Skeleton-root", ".v-skeleton-loader", ".el-skeleton", ".p-skeleton", ".q-skeleton", ".n-skeleton", ".t-skeleton", ".arco-skeleton", ".semi-skeleton", ".rt-Skeleton", ".fui-Skeleton", ".cds--skeleton", ".k-skeleton", ".e-skeleton", ".skeleton-loader", "ion-skeleton-text", "sl-skeleton", "wa-skeleton", ".placeholder-glow .placeholder", ".placeholder-wave .placeholder", "[data-slot=skeleton]"];
 
@@ -172,7 +172,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
   const away = new CSSStyleSheet({ media: "screen" });
   const ours = [base, away, sheet];
   doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, ...ours];
-  storage.removeItem("dejabone.v1");
+  storage.removeItem("dejabone.v2");
 
   let store: Layout[] | undefined;
   /** every bar that waits, with the containers around it */
@@ -233,11 +233,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     }
   };
   /** Bars that wait inside. */
-  const waiting = (el: Element) => {
-    let n = 0;
-    for (const bar of watched.keys()) if (el.contains(bar)) n++;
-    return n;
-  };
+  const barsIn = (el: Element) => [...watched.keys()].filter((b) => el.contains(b));
   const look = (el: Element, depth: number, how?: Parameters<typeof scan>[3]) => scan(el, depth, isPlaceholder, how);
 
   // -------------------------------------------------------- the stylesheet
@@ -356,7 +352,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       const css = getComputedStyle(el);
       const [from, to] = inView(el, rect);
       let real = look(el, Math.max(to, 0));
-      const lives = (all: typeof real) => all.filter((l) => isBar(l.bone) && ![...watched.keys()].some((b) => l.el !== b && l.el.contains(b)));
+      const lives = (all: typeof real) => all.filter((l) => isBar(l.bone) && barsIn(l.el).every((b) => b === l.el));
       let live = lives(real);
       // The page is longer than what is remembered: a list that loads more of itself. It has its own placeholders.
       if (layout.h && live.some((l) => l.box[3] > layout.h + ROW)) continue;
@@ -379,7 +375,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
         type Live = (typeof live)[number];
         const placed = ({ bone: o }: Live) => bones.some((b) => isBar(b) && Math.abs(b[2] + b[4] / 2 - o[2] - o[4] / 2) <= 2);
         // What comes after something that waits is not where it will be yet: it says nothing about the page.
-        const waits = [...watched.keys()].filter((b) => el.contains(b));
+        const waits = barsIn(el);
         const isEarly = (l: Live) => waits.some((b) => b.compareDocumentPosition(l.el) & 4);
         // What still slides in says nothing either.
         const sliding = el.getAnimations({ subtree: true }).flatMap((a) => (ends(a) && (a.effect as KeyframeEffect).target) || []);
@@ -423,7 +419,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       }
       // Whatever is only a frame around bars is hidden with them; what holds something real stays.
       const hide: Element[] = [];
-      const mine = [...watched.keys()].filter((b) => el.contains(b));
+      const mine = barsIn(el);
       const walk = (at: Element) => {
         for (const c of at.children) {
           if (!mine.some((b) => c.contains(b))) continue;
@@ -592,11 +588,13 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
   const expect = () => {
     const near = (l: Layout) => Math.abs(l.c - win.innerWidth);
     // What came with the app is a guess about this page. Once it was seen here, that is known better.
-    const all = layouts().filter((l) => l.p !== undefined && distance(l.u, key) <= 1 && (l.t || !store!.some((o) => o.u === l.u))).sort((a, b) => near(a) - near(b));
-    if (!all.length && !cards.size) return;
+    // So is what this very address held, once it was seen: a tab kept in the query has notices of its own.
+    const seen = (u: string) => store!.some((o) => o.u === u);
+    const all = layouts().filter((l) => l.p !== undefined && distance(l.u, key) <= +!seen(key) && (l.t || !seen(l.u))).sort((a, b) => near(a) - near(b));
     const e = env();
     for (let layout of all) {
-      if (layout.e !== e || cards.size >= 8 || [...cards].some((c) => c.layout.p === layout.p && c.layout.k === layout.k)) continue;
+      // What came side by side was stored as one, so one gap holds one: two would be drawn over each other.
+      if (layout.e !== e || cards.size >= 8 || [...cards].some((c) => c.layout.p === layout.p && (c.layout.a === layout.a || c.layout.q === layout.q || c.layout.k === layout.k))) continue;
       const parent = resolve(doc, layout.p!);
       if (!parent || settled.has(parent) || (lonely(layout) && parent.childElementCount) || childAt(parent, layout.k)) continue;
       if (layout.s === "1" ? near(layout) > 1 || parent.clientWidth > layout.w + 1 : Math.abs(parent.clientWidth - layout.w) > 1 && layout.t) continue;
@@ -1014,7 +1012,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     // 4. What changed is on the page and in its place. Only now does anything move.
     const opened = [...open.keys()].filter((r) => !regions.has(r.el));
     for (const r of opened) {
-      const wait = waiting(r.el) || !r.el.isConnected;
+      const wait = barsIn(r.el).length || !r.el.isConnected;
       gone.push({ el: r.el, rect: places.get(r.el), from: r.bones, tone: r.tone, to: wait ? undefined : () => {
         // No row or card came or went: what differs is a word or a line, and a fade says that best.
         // A container taller than its content cannot tell.
@@ -1032,7 +1030,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     if (landed || first) until = performance.now() + AFTER_MS;
     if (watched.size || landed || timer || after) {
       const waits = new Set<Node>();
-      for (const m of records) for (const n of m.addedNodes) if (watched.size && n instanceof Element && waiting(n)) waits.add(m.target);
+      for (const m of records) for (const n of m.addedNodes) if (n instanceof Element && barsIn(n).length) waits.add(m.target);
       for (const m of records) {
         if (m.type !== "childList" || m.target === doc.body || m.target === root || m.addedNodes.length > 6 || (fresh.length && !landed) || waits.has(m.target)) continue;
         for (const n of m.addedNodes) if (n instanceof Element && n.isConnected && late.size < 200) late.set(n, { parent: m.target as Element, batch });

@@ -20,7 +20,7 @@ describe("robust", { concurrency: 4 }, () => {
   ]) {
     it(`loaded by ${name}: the skeleton goes, and the page can be clicked`, async () => {
       const v = await own(here, `end-${name.replace(/\W/g, "")}`, `
-        if (!localStorage["dejabone.v2"]) { m.innerHTML = ${JSON.stringify(B)}; await wait(150); m.innerHTML = ${JSON.stringify(DATA)} }
+        if (!localStorage["dejabone.v3"]) { m.innerHTML = ${JSON.stringify(B)}; await wait(150); m.innerHTML = ${JSON.stringify(DATA)} }
         else { m.innerHTML = ${JSON.stringify(markup)}; await wait(700); ${finish} }`);
       await v.go();
       await v.learnt();

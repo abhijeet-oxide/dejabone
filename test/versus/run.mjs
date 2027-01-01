@@ -120,7 +120,7 @@ export async function fit({ here, url }, tool, name, [, width, height], { kind =
   if (done) await page.screenshot({ path: done });
   const { arrived, inPlace } = await import("../../docs/measure.js");
   const cls = await page.evaluate(() => window.__cls);
-  const memory = await page.evaluate(() => localStorage["dejabone.v2"]);
+  const memory = await page.evaluate(() => localStorage["dejabone.v3"]);
   await ctx.close();
   if (errors.length) throw new Error(`${tool}, ${name}: ${errors[0]}`);
   const came = arrived(real.it, early, drawn.it);

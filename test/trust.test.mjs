@@ -6,12 +6,12 @@ import { bare, open } from "./browser.mjs";
 
 const here = await open();
 after(() => here.close());
-const each = (change) => `(() => { const all = JSON.parse(localStorage["dejabone.v2"]); all.forEach(${change}); localStorage["dejabone.v2"] = JSON.stringify(all); })()`;
+const each = (change) => `(() => { const all = JSON.parse(localStorage["dejabone.v3"]); all.forEach(${change}); localStorage["dejabone.v3"] = JSON.stringify(all); })()`;
 const CASES = {
-  "not JSON": 'localStorage["dejabone.v2"] = "{{{"',
-  "not a list": `localStorage["dejabone.v2"] = '{"a":1}'`,
-  "a list of anything": `localStorage["dejabone.v2"] = '[null,1,"x",[],{}]'`,
-  "five megabytes": 'localStorage["dejabone.v2"] = "[" + "1,".repeat(2.4e6) + "1]"',
+  "not JSON": 'localStorage["dejabone.v3"] = "{{{"',
+  "not a list": `localStorage["dejabone.v3"] = '{"a":1}'`,
+  "a list of anything": `localStorage["dejabone.v3"] = '[null,1,"x",[],{}]'`,
+  "five megabytes": 'localStorage["dejabone.v3"] = "[" + "1,".repeat(2.4e6) + "1]"',
   "shapes that are none": each('(l) => { l.b = "zz;;,,q,@!"; }'),
   "shapes as big as numbers go": each('(l) => { l.b = "0,zzzzzzzzzzzz,zzzzzzzzzz,zzzzzzzzzzz,zzzzzzzzzz"; }'),
   "every text a number": each('(l) => { for (const k in l) if (typeof l[k] === "string") l[k] = 7; }'),
@@ -42,7 +42,7 @@ describe("what is stored is not trusted", { concurrency: 5 }, () => {
       await wait(200);
       await page.goto(`${here.base}/demo.html?a#/inbox`);
       await page.waitForTimeout(2_000);
-      assert.ok(await page.evaluate(() => localStorage["dejabone.v2"].length > 500), "there is something to attack");
+      assert.ok(await page.evaluate(() => localStorage["dejabone.v3"].length > 500), "there is something to attack");
       await page.evaluate(attack);
       await wait(900);
       await page.reload();
@@ -60,7 +60,7 @@ describe("what is stored is not trusted", { concurrency: 5 }, () => {
       assert.deepEqual(asked.filter((u) => u.includes("leaked")), []);
       assert.deepEqual(said, []);
       // And it has learnt the page again, or kept what was harmless.
-      assert.ok(await page.evaluate(() => JSON.parse(localStorage["dejabone.v2"]).some((l) => l?.b?.length > 300)));
+      assert.ok(await page.evaluate(() => JSON.parse(localStorage["dejabone.v3"]).some((l) => l?.b?.length > 300)));
       await context.close();
     });
   }

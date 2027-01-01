@@ -118,10 +118,10 @@ test("no motion for who asked for none", async () => {
 
 test("the store holds no text and no address, and a damaged one is no error", async () => {
   const v = await visitor(here, "#/inbox");
-  const store = await v.page.evaluate(() => localStorage["dejabone.v2"]);
+  const store = await v.page.evaluate(() => localStorage["dejabone.v3"]);
   for (const word of ["Mira", "soup", "Inbox", "demo", "inbox"]) assert.ok(!store.includes(word), word);
   assert.ok(store.length < 4_000, `${store.length} characters for one page`);
-  await v.page.evaluate(() => { localStorage["dejabone.v2"] = '[{"k":1},null,"x"'; });
+  await v.page.evaluate(() => { localStorage["dejabone.v3"] = '[{"k":1},null,"x"'; });
   await v.page.reload();
   await settled(v.page);
   assert.deepEqual(v.errors, []);
@@ -141,7 +141,7 @@ for (const name of ["bone", "react-loading-skeleton", "MuiSkeleton-root", "ant-s
     const ctx = await here.browser.newContext();
     const p = await ctx.newPage();
     await p.goto(`${here.base}/${name}.html`);
-    await p.waitForFunction(() => localStorage["dejabone.v2"]);
+    await p.waitForFunction(() => localStorage["dejabone.v3"]);
     await p.evaluate(() => { sessionStorage.wait = 5_000; });
     await p.reload();
     await p.waitForFunction(() => getComputedStyle(s, "::after").content !== "none");
@@ -150,7 +150,7 @@ for (const name of ["bone", "react-loading-skeleton", "MuiSkeleton-root", "ant-s
     assert.ok(await p.evaluate(bare));
     assert.equal(await p.locator("#s").getAttribute("style"), null);
     await p.evaluate(() => window.forget());
-    assert.equal(await p.evaluate(() => localStorage["dejabone.v2"]), undefined);
+    assert.equal(await p.evaluate(() => localStorage["dejabone.v3"]), undefined);
     await ctx.close();
   });
 }

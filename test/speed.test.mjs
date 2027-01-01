@@ -31,10 +31,10 @@ async function visits(name, rows, lib, full) {
   await v.go();
   await v.page.waitForTimeout(rows > 5_000 ? 3_000 : 1_600);
   if (full) await v.page.evaluate(() => {
-    const [one] = JSON.parse(localStorage["dejabone.v2"]);
+    const [one] = JSON.parse(localStorage["dejabone.v3"]);
     const all = [one];
     for (let i = 0; JSON.stringify(all).length < 62_500; i++) all.push({ ...one, k: `x${i}` });
-    localStorage["dejabone.v2"] = JSON.stringify(all);
+    localStorage["dejabone.v3"] = JSON.stringify(all);
   });
   const out = { total: [], heap: [], longest: [], learn: [] };
   for (let i = 0; i < 3; i++) {

@@ -136,7 +136,7 @@ describe("fidelity", { concurrency: 3 }, () => {
       await page.goto(here.base + path);
       await page.waitForSelector(".row");
       assert.ok(await page.evaluate(() => window.__own > 0), "the first visit shows the app's own placeholders");
-      await page.waitForFunction(() => localStorage["dejabone.v2"]);
+      await page.waitForFunction(() => localStorage["dejabone.v3"]);
       await page.waitForTimeout(800);
       await shot(page, "final");
       await page.evaluate(() => { localStorage.w = 1_500; });
@@ -223,6 +223,52 @@ describe("fidelity", { concurrency: 3 }, () => {
     }).map((b) => [a, b]));
     assert.deepEqual(near, [], "two shapes run into one with a dent in it");
     assert.equal(shapes.length, 15, "one bar for the figures, two for the text and its tag, two for the title and its print");
+    await v.close();
+  });
+
+  for (const [name, hidden] of [
+    ["a closed <details>", (log) => `<details><summary>Show the log</summary>A loose line of it${log}</details>`],
+    ["content-visibility: hidden", (log) => `<div style="content-visibility:hidden">A loose line of it${log}</div>`],
+    ["hidden=until-found", (log) => `<div hidden=until-found>A loose line of it${log}</div>`],
+  ]) {
+    test(`what ${name} keeps out of sight is not drawn over what follows it`, async () => {
+      const log = `<div class=card style="padding:8px">${"<p>a line of the log here</p>".repeat(8)}</div>`;
+      const page = `<div class=card style="padding:16px 16px 16px 48px;background:#fffbe6"><p>Replication stopped</p>${hidden(log)}</div><div class=card style="padding:16px"><p>What follows the notice</p></div>`;
+      const v = await own(here, `unseen-${name.replace(/\W/g, "")}`, `m.innerHTML = ${JSON.stringify(bars(2))}; await wait(W()); m.innerHTML = ${JSON.stringify(page)}`, { head: CSS, options: OPTIONS });
+      await v.go();
+      await v.learnt();
+      const seen = name.includes("details") ? 3 : 2;
+      await v.go(2_500);
+      await v.page.waitForTimeout(700);
+      const { bars: all, cards } = await v.page.evaluate(picture);
+      assert.equal(all.length, seen, JSON.stringify(all));
+      assert.equal(cards.length, 2, "the notice and the card after it");
+      await v.close();
+    });
+  }
+
+  test("a notice of one tab is not drawn on another, and one gap never holds two", async () => {
+    const v = await own(here, "gap", `
+      const tab = new URLSearchParams(location.search).get("t");
+      m.innerHTML = '<h1>Head</h1><section id=l>${bars(2)}</section>'; await wait(W());
+      l.innerHTML = "<p>row one of it</p><p>row two of it</p><p>row three of it</p>";
+      const of = { a: ["blue", "<p>A blue notice</p>"], b: ["yellow", "<p>A yellow notice</p>".repeat(4)] }[tab];
+      if (of) l.insertAdjacentHTML("beforebegin", '<div class="card ' + of[0] + '" style="padding:16px">' + of[1] + "</div>")`, { head: CSS, options: OPTIONS });
+    const at = (tab) => `/gap.html?t=${tab}`;
+    const seen = [];
+    for (const tab of ["a", "b"]) {
+      await v.go(150, at(tab));
+      await v.learnt();
+      seen.push(...await v.page.evaluate((key) => { const all = JSON.parse(localStorage[key]); localStorage.removeItem(key); return all; }, "dejabone.v3"));
+    }
+    await v.page.evaluate(([key, all]) => { localStorage[key] = JSON.stringify(all); }, ["dejabone.v3", seen]);
+    for (const [tab, notice] of [["a", 1], ["b", 4], ["c"]]) {
+      await v.go(2_500, at(tab));
+      await v.page.waitForTimeout(700);
+      const { bars: all, cards } = await v.page.evaluate(picture);
+      assert.ok(cards.length <= 1, `${tab}: ${cards.length} notices in one gap`);
+      if (notice) assert.equal(all.length, 3 + notice, `${tab}: its own notice`);
+    }
     await v.close();
   });
 

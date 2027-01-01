@@ -25,9 +25,14 @@ const MAX_MISSES = 40;
 /** The most shapes a layout is stored with. */
 const MAX_BONES = 400;
 
-/** What is shown inside an element: for a web component its own tree, with what was put into it where that shows. */
+/**
+ * What is shown inside an element: for a web component its own tree, with what was put into it where that shows.
+ * What a closed <details> keeps to itself is measured as if it showed, over what follows it.
+ */
 const inside = (el: Element): Iterable<Node> => {
-  const given = el.tagName === "SLOT" ? (el as HTMLSlotElement).assignedNodes() : [];
+  if (el.matches("details:not([open])")) return [...el.children].filter((c) => c.matches("summary"));
+  // Only a <slot> has this.
+  const given = (el as HTMLSlotElement).assignedNodes?.() ?? [];
   return given.length ? given : (el.shadowRoot ?? el).childNodes;
 };
 
@@ -124,6 +129,8 @@ export function scan(root: Element, depth: number, isPlaceholder: (el: Element) 
       if (css.overflowX !== "visible") [cl, cr, round] = [l, rr, radius];
       if (css.overflowY !== "visible") [ct, cb] = [t, b];
     }
+    // Skipped by the browser, and measured all the same.
+    if (css.contentVisibility === "hidden") return;
     let missed = 0;
     for (const n of inside(el)) {
       if (out.length >= max || looks > MAX_LOOKS) return;

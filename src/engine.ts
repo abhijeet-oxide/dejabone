@@ -724,12 +724,11 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     timer = 0;
     if (watched.size) return;
     const made: [Layout, string][] = [];
-    const [e, t] = [env(), today()];
     const depth = win.innerHeight;
     const make = (leaves: Leaf[], ground: Element | null, more: Partial<Layout>): Layout | undefined => {
       if (!leaves.some((l) => isBar(l.bone))) return undefined;
       const bones = leaves.map((l) => l.bone);
-      return { k: "", u: key, s: "0", e, w: 0, h: 0, c: 0, t, b: pack(bones), z: sketch(bones), f: coats(leaves, behind(ground)), ...more };
+      return { k: "", u: key, s: "0", e: env(), w: 0, h: 0, c: 0, t: today(), b: pack(bones), z: sketch(bones), f: coats(leaves, behind(ground)), ...more };
     };
     const cut = (el: Element) => el.scrollHeight > depth && { l: 1 };
     // The query may have been written while it loaded; another path is another page.
@@ -754,7 +753,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     }
     // Kept for as long as the page may still change, and then measured again.
     win.clearTimeout(after);
-    after = win.setTimeout(done, Math.max(0, until - performance.now()));
+    after = win.setTimeout(done, until - performance.now());
     const now = (store ??= read());
     const face = (l: Layout) => JSON.stringify({ ...l, x: 0 });
     // The page is what the store already says: write nothing.
@@ -762,7 +761,11 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       const causes = (o: Layout) => (o.x ?? "").split(" ");
       return !now.some((o) => face(o) === face(l) && causes(o).includes(x)) || now.some((o) => o.k === l.k && o.u === l.u && o.p === l.p && causes(o).includes(`${x}?`));
     });
-    if (!news.length) return;
+    if (!news.length) {
+      // It is stored, so it need not be held as well; where storing was refused this is all there is.
+      if (storage[KEY]) store = undefined;
+      return;
+    }
     write((all) => {
       const text = (l: Layout) => JSON.stringify(l);
       const was = mine ? [...all.filter((l) => !mine!.added.has(text(l))), ...mine.gone] : all;
@@ -829,16 +832,13 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
   // --------------------------------------------------------------- watching
 
   const alive = (bar: Element) => bar.isConnected && isPlaceholder(bar) && bar.checkVisibility();
+  /** What belongs to one wait is cleared where the next begins. */
   const reset = () => {
     regions.clear();
     cards.clear();
     watched.clear();
-    before.clear();
     targets.clear();
     late.clear();
-    arrived.clear();
-    spent = new WeakSet();
-    settled = new WeakSet();
     window_ = undefined;
     locked = undefined;
     between.clear();

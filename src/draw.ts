@@ -8,7 +8,7 @@ import { BARS, type Bone, RAISED, RULE } from "./core.js";
 
 /** Later and stronger than what an app says about its own ::after, without !important, which would stop animations. */
 const STRONG = ":not(#\\#):not(#\\#):not(#\\#)";
-const EASE = "cubic-bezier(.22,.8,.3,1)";
+export const EASE = "cubic-bezier(.22,.8,.3,1)";
 
 /**
  * What never changes. Fading in is a filter, because breathing is an opacity: with both on the

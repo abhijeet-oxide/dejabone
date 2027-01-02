@@ -1,10 +1,10 @@
 // Reading the page: its shapes, the paint of its cards, and where a container is.
-import { BARS, type Bone, FLAT, HEAD, hash, RAISED, RULE } from "./core.js";
+import { BARS, type Bone, FLAT, HEAD, hash, near, RAISED, RULE } from "./core.js";
 
 export const isCard = (b: Bone) => b[0] !== BARS && b[0] !== RULE;
 export const isBar = (b: Bone) => b[0] === BARS;
 /** The same shape in the same place, give or take the pixel that rounding costs. */
-export const same = (a: Bone, b: Bone) => a[0] === b[0] && [1, 2, 3, 4].every((i) => Math.abs(a[i]! - b[i]!) <= 1);
+export const same = (a: Bone, b: Bone) => a[0] === b[0] && [1, 2, 3, 4].every((i) => near(a[i]!, b[i]!));
 
 export interface Leaf {
   bone: Bone;
@@ -62,7 +62,7 @@ export function scan(root: Element, depth: number, isPlaceholder: (el: Element) 
     const [x, y] = [l - o.left, t - o.top];
     // A link or a bold word does not break a line, and frameworks write one sentence as several texts: where one goes straight on from the last, it is one bar. Small print in a line is, too.
     const last = over && words === out.length ? out[words - 1] : undefined;
-    if (last && Math.abs(last.bone[2] + last.bone[4] / 2 - (y + (b - t) / 2)) <= 2.5 && Math.abs(last.bone[4] - (b - t)) <= 3 && Math.abs(last.bone[1] + last.bone[3] - x) <= 2) {
+    if (last && near(last.bone[2] + last.bone[4] / 2, y + (b - t) / 2, 2.5) && near(last.bone[4], b - t, 3) && near(last.bone[1] + last.bone[3], x, 2)) {
       last.bone[3] = Math.round(r - o.left) - last.bone[1];
       last.box[2] = Math.ceil(r - o.left + 1);
       return;
@@ -193,7 +193,7 @@ function diagram(svg: Element, box: DOMRect): [number, DOMRect, number][] | unde
 
 const flush = (el: Element, r: DOMRect) => {
   const p = el.parentElement?.getBoundingClientRect();
-  return Boolean(p && (Math.abs(p.width - r.width) <= 2 || Math.abs(p.height - r.height) <= 2));
+  return Boolean(p && (near(p.width, r.width, 2) || near(p.height, r.height, 2)));
 };
 
 /** Said to a screen reader only: a box of a pixel, cut away. */

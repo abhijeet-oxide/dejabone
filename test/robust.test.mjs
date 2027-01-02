@@ -842,4 +842,70 @@ describe("robust", { concurrency: 4 }, () => {
       await v.close();
     });
   }
+
+  // A dashboard: cards that stay, with a title and a control, below a part that only data brings.
+  for (const [name, options] of [["", ""], [", also where the title changes with the data", "count"]]) {
+    it(`cards that stay below a part only data brings are where they will be, with nothing drawn across them${name}`, async () => {
+      const v = await own(here, `dashboard${options}`, `
+        const card = (id, title, body, tall) => '<section class=k id=' + id + '><header><b>' + title + '</b><i></i><button>By route</button><button>All</button></header><div style="padding:16px">' + body + '</div></section>';
+        const bars = ${JSON.stringify(B)}, rows = (n) => Array.from({ length: n }, (_, i) => '<p>Row number ' + i + ' of this card</p>').join("");
+        const tiles = (x) => '<div class=g>' + [1, 2, 3].map((i) => '<section class=k style="padding:16px"><small>Figure ' + i + '</small><div>' + x + '</div></section>').join("") + '</div>';
+        const n = ${JSON.stringify(options)} ? " (12)" : "";
+        m.innerHTML = tiles("<div class=bone style='width:60px'></div>") + '<section class=k id=w><div style="padding:16px">' + bars + '</div></section>' + card("e", "Server errors", bars) + '<div class=g>' + card("x", "Slow routes", bars) + card("y", "Active now", bars) + '</div>';
+        await wait(W());
+        m.innerHTML = tiles("<p>42</p>") + '<h2>Trends</h2><div class=g>' + [1, 2, 3].map((i) => '<figure><p>Chart ' + i + '</p><canvas style="width:100%;height:150px;background:#def"></canvas></figure>').join("") + '</div>' + card("e", "Server errors" + n, rows(4)) + '<div class=g>' + card("x", "Slow routes" + n, rows(2)) + card("y", "Active now" + n, rows(2)) + '</div>'`, {
+        head: "<style>.k{border:1px solid #ccc;border-radius:8px;background:#fff;margin:0 0 16px}.g{display:flex;gap:16px}.g>*{flex:1;min-width:0}.g figure{margin:0 0 16px}header{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid #ccc}i{flex:1}</style>",
+        context: { viewport: { width: 1000, height: 900 } },
+      });
+      await v.go();
+      await v.learnt();
+      await v.go(1_500);
+      await v.page.waitForTimeout(800);
+      const at = () => v.page.evaluate(() => ["#e", "#x", "#y"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; }));
+      const shapes = await drawn(v.page);
+      assert.ok(shapes.length > 12, `${shapes.length} shapes`);
+      const waits = await at();
+      if (process.env.SHOT) await v.page.screenshot({ path: `${process.env.SHOT}${options}.png` });
+      const edges = await v.page.evaluate(() => [...document.querySelectorAll("#e,#x,#y")].flatMap((c) => [c.getBoundingClientRect(), c.firstElementChild.getBoundingClientRect()]).map((r) => ({ l: r.left, r: r.right, t: r.top, b: r.bottom })));
+      await v.page.waitForTimeout(1_800);
+      assert.deepEqual(waits, await at(), "the cards stand still when the data comes");
+      for (const e of edges) for (const s of shapes) {
+        const across = s.x < e.r && s.x + s.w > e.l && [e.t, e.b].some((y) => s.y < y - 1 && s.y + s.h > y + 1);
+        assert.ok(!across, `a shape at ${JSON.stringify(s)} lies across the edge of a card at ${JSON.stringify(e)}`);
+      }
+      const words = await v.page.evaluate(real);
+      for (const s of shapes) assert.ok(words.some((w) => Math.abs(w.x - s.x) <= 2 && Math.abs(w.y - s.y) <= 2), `nothing came where ${JSON.stringify(s)} was drawn`);
+      assert.ok(await v.bare());
+      assert.deepEqual(v.errors, []);
+      await v.close();
+    });
+  }
+
+  it("where a page cannot be put in its place, no part of it is drawn in the card of another part", async () => {
+    // Started late, the page is on screen already and is not moved: then its cards are not where they were remembered.
+    const card = (id, body) => `<section class=k id=${id}><header><b>Title of ${id}</b><button>By route</button></header><div>${body}</div></section>`;
+    const rows = (of) => Array.from({ length: 5 }, (_, i) => `<p>Row ${i} of ${of}</p>`).join("");
+    const v = await own(here, "late-dashboard", `
+      m.innerHTML = ${JSON.stringify(`<section class=k id=w>${B}</section>${card("e", B)}${card("x", B)}`)};
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame); await wait(50);
+      const { dejabone } = await import("/dejabone.js"); dejabone(); await wait(W());
+      m.innerHTML = ${JSON.stringify(`<h1>Trends</h1><p>${"Words that fill the page. ".repeat(70)}</p>${card("e", rows("e"))}${card("x", rows("x"))}`)}`, {
+      lib: "none", head: "<style>.k{border:1px solid #ccc;border-radius:8px;background:#fff;margin:0 0 16px;padding:16px}header{display:flex;gap:8px;justify-content:space-between}</style>",
+    });
+    await v.go();
+    await v.learnt();
+    await v.go(1_500);
+    await v.page.waitForTimeout(900);
+    const shapes = await drawn(v.page);
+    const cards = await v.page.evaluate(() => [...document.querySelectorAll("#e,#x")].map((c) => [c, c.lastElementChild].map((x) => { const r = x.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; })));
+    for (const s of shapes) for (const [c, body] of cards) {
+      const inIt = s.x < c.r && s.x + s.w > c.l && s.y < c.b && s.y + s.h > c.t;
+      assert.ok(!inIt || (s.y >= body.t - 1 && s.y + s.h <= body.b + 1), `${JSON.stringify(s)} is drawn over the card at ${JSON.stringify(c)}`);
+    }
+    assert.ok(await v.page.evaluate(() => [...document.querySelectorAll("#w .bone")].every((b) => getComputedStyle(b).visibility === "visible")), "the page's own placeholders show");
+    await v.page.waitForTimeout(1_300);
+    assert.ok(await v.bare());
+    assert.deepEqual(v.errors, []);
+    await v.close();
+  });
 });

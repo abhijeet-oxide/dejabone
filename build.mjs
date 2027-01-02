@@ -20,7 +20,8 @@ await Promise.all([
 // A second look finds what the first leaves: 7 % less to download.
 for (const file of [...readdirSync("dist").map((f) => `dist/${f}`), "docs/dejabone.js"]) {
   const { code } = await minify(readFileSync(file, "utf8"), { module: file !== "dist/dejabone.js", ecma: 2022, compress: { passes: 3, ecma: 2022, inline: 1, reduce_funcs: false, sequences: false } });
-  writeFileSync(file, code);
+  // Its one stylesheet is written to be read: that goes too.
+  writeFileSync(file, code.replace(/\\n@keyframes[^']*/, (css) => css.replaceAll("\\n", " ").trim().replace(/\s*([{};,])\s*/g, "$1").replaceAll(";}", "}").replaceAll(": ", ":")));
 }
 await build({ entryPoints: ["cli/index.mjs"], outfile: "dist/cli.js", bundle: true, platform: "node", format: "esm", target: "node22" });
 execFileSync(process.execPath, ["node_modules/typescript/bin/tsc", "--emitDeclarationOnly"], { stdio: "inherit" });

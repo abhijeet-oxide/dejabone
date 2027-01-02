@@ -18,8 +18,8 @@
 // clicked, so it can never be in the way. Data is never held back for an
 // animation. And only shapes and colours are stored: no text, and addresses
 // only as hashes.
-import { type Bone, best, blend, crosses, distance, squeeze, expand, extend, hash, journey, type Layout, pack, remember, type Shipped, sketch, tidy, trim, unpack, urlKey, valid } from "./core.js";
-import { BASE, inkColor, LEAVE, LEAVING, leave, none, outline, rules, type Tone } from "./draw.js";
+import { type Bone, best, blend, crosses, distance, squeeze, expand, extend, hash, journey, type Layout, near, pack, remember, type Shipped, sketch, tidy, trim, unpack, urlKey, valid } from "./core.js";
+import { BASE, EASE, inkColor, LEAVE, LEAVING, leave, none, outline, rules, type Tone } from "./draw.js";
 import { childAt, clear, coatOf, coats, gaps, holdsReal, isBar, isCard, type Leaf, nameOf, pathOf, px, resolve, same, scan, segment, selector, spoken, TABLE } from "./scan.js";
 
 export const KEY = "dejabone.v3";
@@ -41,7 +41,6 @@ const LOCK_MS = 10_000;
 const BLANK_MS = 15_000;
 /** Shorter than any row or card. */
 const ROW = 24;
-const EASE = "cubic-bezier(.22,.8,.3,1)";
 /** The window itself, before the app has drawn anything in it. */
 const WINDOW = "@";
 
@@ -143,7 +142,7 @@ const today = () => Math.floor(Date.now() / 86_400_000);
 export function read(): Layout[] {
   try {
     const all = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(all) ? all.filter((l) => valid(l) && Math.abs(today() - l.t) <= 30) : [];
+    return Array.isArray(all) ? all.filter((l) => valid(l) && near(today(), l.t, 30)) : [];
   } catch {
     return [];
   }
@@ -186,8 +185,6 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
   const late = new Map<Element, { parent: Element; batch: number }>();
   /** containers whose page turned out to be another one: not covered again in this wait */
   let spent = new WeakSet<Element>();
-  /** containers where data has landed in this wait */
-  let grown = new WeakSet<Element>();
   /** parents whose card came or did not: its place is held once */
   let settled = new WeakSet<Element>();
   /** what landed in a region that still waits: covered again, all of it stays visible */
@@ -319,7 +316,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
 
   /** The shapes of a layout for a container this wide. Each card remembers its coat. */
   const fit = (l: Layout, w: number): Bone[] => {
-    const f = Math.abs(w - l.w) <= 1 ? 1 : w / l.w;
+    const f = near(w, l.w) ? 1 : w / l.w;
     let n = 0;
     const all = unpack(l.b);
     const out: Bone[] = all.map(([k, x, y, bw, h, r]) => [k, Math.round(x * f), y, isBar([k, 0, 0, 0, 0, 0]) ? bw : Math.round(bw * f), h, r, isCard([k, 0, 0, 0, 0, 0]) ? n++ : 0]);
@@ -365,58 +362,6 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       if (layout.l && bottom > stored + ROW) bones = extend(bones, bottom, top);
       bones = bones.filter((b) => b[2] < bottom && b[2] + b[4] > top);
 
-      // Data that landed is never drawn over: where it is not quite what was
-      // stored it takes the place of the shapes it touches; where most of it is
-      // somewhere else, the stored page is wrong and is given up.
-      const news = arrived.get(el);
-      const pushes: [Element, number][] = [];
-      if (!alone && (news || grown.has(el))) {
-        grown.add(el);
-        type Live = (typeof live)[number];
-        const placed = ({ bone: o }: Live) => bones.some((b) => isBar(b) && Math.abs(b[2] + b[4] / 2 - o[2] - o[4] / 2) <= 2);
-        // What comes after something that waits is not where it will be yet: it says nothing about the page.
-        const waits = barsIn(el);
-        const isEarly = (l: Live) => waits.some((b) => b.compareDocumentPosition(l.el) & 4);
-        // What still slides in says nothing either.
-        const sliding = el.getAnimations({ subtree: true }).flatMap((a) => (ends(a) && (a.effect as KeyframeEffect).target) || []);
-        const slides = (l: Live) => sliding.some((s) => s.contains(l.el));
-        const landed = live.filter((l) => news?.some((n) => n.contains(l.el)) && !isEarly(l) && !slides(l));
-        if (landed.filter((l) => !placed(l)).length > landed.length / 4) {
-          spent.add(el);
-          continue;
-        }
-        // Where it will be is known, though: room is made above it, for what is still to come there.
-        while (pushes.length < 4) {
-          const off = live.filter((l) => isEarly(l) && !slides(l) && l.el !== el && el.contains(l.el) && !placed(l)).slice(0, 8);
-          const fits = ({ bone: o }: Live, down: number) => bones.some((b) => isBar(b) && Math.abs(b[2] - o[2] - down) <= 2 && [1, 3, 4].every((k) => Math.abs(b[k]! - o[k]!) <= 1));
-          // As far down as puts most of what follows on something that is remembered; the nearest, if several do.
-          let [by, most] = [0, 0];
-          const first = off[0];
-          if (!first) break;
-          for (const b of bones) {
-            const down = b[2] - first.bone[2];
-            if (down <= 2 || down > vh || !fits(first, down)) continue;
-            const votes = off.filter((l) => fits(l, down)).length;
-            if (votes > most || (votes === most && down < by)) [by, most] = [down, votes];
-          }
-          if (!by || most * 2 < off.length) break;
-          let box = first.el;
-          const above = [...live.map((l) => l.el), ...waits].filter((e) => e !== first.el && e.compareDocumentPosition(first.el) & 4);
-          while (box.parentElement && box.parentElement !== el && !above.some((a) => box.parentElement!.contains(a))) box = box.parentElement;
-          if (pushes.some((p) => p[0] === box)) break;
-          const from = first.el.getBoundingClientRect().top;
-          const push: [Element, number] = [box, px(getComputedStyle(box).marginTop) + by];
-          pushes.push(push);
-          pushed = pushes;
-          apply();
-          // Margins run into each other, so what came of it is read, and put right.
-          push[1] += by - (first.el.getBoundingClientRect().top - from);
-          apply();
-          pushed = [];
-          real = look(el, Math.max(to, 0));
-          live = lives(real);
-        }
-      }
       // Whatever is only a frame around bars is hidden with them; what holds something real stays.
       const hide: Element[] = [];
       const mine = barsIn(el);
@@ -429,22 +374,93 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       };
       walk(el);
       if (hide.some((h) => h.contains(doc.activeElement))) continue;
-      const solid = real.filter((l) => isCard(l.bone) && !hide.some((h) => h.contains(l.el)));
-      const held: [Element, Layout][] = alone ? [] : [...hits].filter(([inner]) => inner !== el && el.contains(inner));
-      // A card that stays, as a table with its head does, is as tall as it was remembered.
-      if (!alone) for (const { el: card, bone: o } of solid) {
-        if (card === el || held.some(([h]) => h === card) || !mine.some((b) => card.contains(b))) continue;
-        const was = bones.filter((b) => isCard(b) && [1, 2, 3].every((i) => Math.abs(b[i]! - o[i]!) <= 1)).sort((a, b) => b[4] - a[4])[0];
-        if (!was || Math.abs(was[4] - o[4]) <= 1) continue;
-        const end = o[2] + was[4];
-        if (live.some((l) => (card.contains(l.el) ? l.box[3] > end : l.bone[2] >= o[2] + o[4] - 1))) continue;
-        held.push([card, { ...layout, h: was[4], g: undefined }]);
-        [o[0], o[4]] = [was[0], was[4]];
+      const stays = () => real.filter((l) => isCard(l.bone) && !hide.some((h) => h.contains(l.el)));
+
+      type Live = (typeof live)[number];
+      // What comes after something that waits is not where it will be yet: it says nothing about the page.
+      const isEarly = (l: Live) => mine.some((b) => b.compareDocumentPosition(l.el) & 4);
+      // Data that landed is never drawn over: where it is not quite what was
+      // stored it takes the place of the shapes it touches; where most of it is
+      // somewhere else, the stored page is wrong and is given up.
+      const news = arrived.get(el);
+      // What still slides in says nothing either.
+      const sliding = el.getAnimations({ subtree: true }).filter(ends).map((a) => (a.effect as KeyframeEffect).target);
+      const slides = (l: Live) => sliding.some((s) => s?.contains(l.el));
+      if (!alone && news) {
+        const landed = live.filter((l) => news.some((n) => n.contains(l.el)) && !isEarly(l) && !slides(l));
+        if (landed.filter(({ bone: o }) => !bones.some((b) => isBar(b) && near(b[2] + b[4] / 2, o[2] + o[4] / 2, 2))).length > landed.length / 4) {
+          spent.add(el);
+          continue;
+        }
       }
+      // How surely this is what was remembered so far down: a title may have another number in it, or make way for an icon, so its start or its length will do.
+      const fits = ({ bone: o }: Live, down = 0) => Math.max(0, ...bones.map((b) => (isBar(b) && near(b[2], o[2] + down, 2) && near(b[4], o[4]) ? +near(b[1], o[1]) + +near(b[3], o[3]) : 0)));
+      const isOff = (l: Live) => l.el !== el && isEarly(l) && !slides(l) && !fits(l);
+      const held: [Element, Layout][] = alone ? [] : [...hits].filter(([inner]) => inner !== el && el.contains(inner));
+      const pushes: [Element, number][] = [];
+      const boxes: Element[] = [];
+      const was = holding;
+      const again = () => {
+        holding = [...was, ...held];
+        pushed = pushes;
+        apply();
+        real = look(el, Math.max(to, 0));
+        live = lives(real);
+      };
+      // Where it will be is known, though. From the top down: a card that stays, as a table with its head
+      // does, is as tall as it was remembered, and room is made above what comes after for what is still to come there.
+      for (let turn = 0; !alone && turn < 16; turn++) {
+        const so = held.length;
+        for (const { el: card, bone: o } of stays()) {
+          const old = card !== el && mine.some((b) => card.contains(b)) && bones.filter((b) => isCard(b) && [1, 2, 3].every((i) => near(b[i]!, o[i]!))).sort((a, b) => b[4] - a[4])[0];
+          if (!old) continue;
+          o[0] = old[0];
+          if (near(old[4], o[4]) || held.some(([h]) => h === card) || live.some((l) => (card.contains(l.el) ? l.box[3] > o[2] + old[4] : l.bone[2] >= o[2] + o[4] - 1 && (!isEarly(l) || fits(l))))) continue;
+          held.push([card, { ...layout, h: old[4], g: undefined }]);
+        }
+        if (held.length > so) {
+          again();
+          continue;
+        }
+        const first = live.find((l) => isOff(l) && !boxes.some((b) => b.contains(l.el)));
+        if (!first) break;
+        let box = first.el;
+        const above = [...live.map((l) => l.el), ...mine].filter((e) => e !== first.el && e.compareDocumentPosition(first.el) & 4);
+        while (box.parentElement && box.parentElement !== el && !above.some((a) => box.parentElement!.contains(a))) box = box.parentElement;
+        boxes.push(box);
+        // As far down as puts most of what is in it on something that is remembered; the nearest, if several do.
+        const all = live.filter((l) => box.contains(l.el)).slice(0, 8);
+        let [by, most] = [0, 0];
+        for (const down of new Set(bones.map((b) => b[2] - first.bone[2]))) {
+          const votes = down > 2 && down <= vh && fits(first, down) ? all.reduce((n, l) => n + fits(l, down), 0) : 0;
+          if (votes > most || (votes === most && down < by)) [by, most] = [down, votes];
+        }
+        if (most < 2 || most < all.length) continue;
+        const from = first.el.getBoundingClientRect().top;
+        const push: [Element, number] = [box, px(getComputedStyle(box).marginTop) + by];
+        pushes.push(push);
+        again();
+        // Margins run into each other, so what came of it is read, and put right.
+        push[1] += by - (first.el.getBoundingClientRect().top - from);
+        again();
+      }
+      const solid = stays();
+      holding = was;
+      pushed = [];
       // A card that stays is not drawn again, and no other card crosses its edge.
       const drawn = bones.filter((b) => (isCard(b) ? !solid.some((l) => same(l.bone, b) || crosses(l.bone, b)) : !live.some((l) => touch(b, l.box))));
       if (!drawn.some(isBar)) continue;
-      const over = solid.some((l) => drawn.some((b) => isBar(b) && touch(b, l.box)));
+      // A card whose own words are nowhere near where they were remembered is somewhere else now, and what would
+      // be drawn in it belongs to another one. Better the page's own placeholders than one page across another.
+      const crossed = (c: Live) => drawn.some((b) => isBar(b) && touch(b, c.box));
+      if (solid.some((c) => {
+        const words = live.filter((l) => c.el.contains(l.el));
+        return words.length && words.every(isOff) && crossed(c);
+      })) {
+        spent.add(el);
+        continue;
+      }
+      const over = solid.some(crossed);
       if (over) for (let i = drawn.length - 1; i >= 0; i--) if (isCard(drawn[i]!) && live.some((l) => touch(drawn[i]!, l.box))) drawn.splice(i, 1);
 
       // Only now: what is real already has been taken out one by one.
@@ -546,7 +562,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     const moved = rest.map((e) => [e, places.get(e)!, e.getBoundingClientRect()] as const);
     for (const [e, from, now] of moved) {
       const [dx, dy] = [from.left - now.left, from.top - now.top];
-      if ((Math.abs(dx) > 1 || Math.abs(dy) > 1) && from.top < win.innerHeight) {
+      if (!(near(dx, 0) && near(dy, 0)) && from.top < win.innerHeight) {
         e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: MOVE_MS, easing: EASE });
       }
     }
@@ -569,7 +585,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       if (!end || start.every((x) => end.some((y) => same(x, y)))) {
         a.push(...start);
         b.push(...start.map((x): Bone => [x[0], x[1] + now.left - rect.left, x[2] + now.top - rect.top, x[3], x[4], x[5]]));
-        moved ||= Math.abs(now.top - rect.top) > 1;
+        moved ||= !near(now.top, rect.top);
       } else {
         const [p, q] = journey(start, end);
         a.push(...p);
@@ -586,18 +602,18 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
 
   /** Holds a place for them, by making room beside what is there already. */
   const expect = () => {
-    const near = (l: Layout) => Math.abs(l.c - win.innerWidth);
+    const off = (l: Layout) => Math.abs(l.c - win.innerWidth);
     // What came with the app is a guess about this page. Once it was seen here, that is known better.
     // So is what this very address held, once it was seen: a tab kept in the query has notices of its own.
     const seen = (u: string) => store!.some((o) => o.u === u);
-    const all = layouts().filter((l) => l.p !== undefined && distance(l.u, key) <= +!seen(key) && (l.t || !seen(l.u))).sort((a, b) => near(a) - near(b));
+    const all = layouts().filter((l) => l.p !== undefined && distance(l.u, key) <= +!seen(key) && (l.t || !seen(l.u))).sort((a, b) => off(a) - off(b));
     const e = env();
     for (let layout of all) {
       // What came side by side was stored as one, so one gap holds one: two would be drawn over each other.
       if (layout.e !== e || cards.size >= 8 || [...cards].some((c) => c.layout.p === layout.p && (c.layout.a === layout.a || c.layout.q === layout.q || c.layout.k === layout.k))) continue;
       const parent = resolve(doc, layout.p!);
       if (!parent || settled.has(parent) || (lonely(layout) && parent.childElementCount) || childAt(parent, layout.k)) continue;
-      if (layout.s === "1" ? near(layout) > 1 || parent.clientWidth > layout.w + 1 : Math.abs(parent.clientWidth - layout.w) > 1 && layout.t) continue;
+      if (layout.s === "1" ? off(layout) > 1 || parent.clientWidth > layout.w + 1 : !near(parent.clientWidth, layout.w) && layout.t) continue;
       if (layout.s !== "1") layout = blend(all, layout, parent.clientWidth, "~", win.innerWidth);
       const above = layout.a ? childAt(parent, layout.a) : undefined;
       const below = layout.q ? childAt(parent, layout.q) : undefined;
@@ -627,8 +643,8 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     const leaks: Card[] = [];
     for (const [card, now] of [...cards].map((c) => [c, c.space()] as const)) {
       const off = card.layout.m! - now;
-      if (Math.abs(off) <= 0.5) continue;
-      if (card.as === "margin-bottom" && card.room > 0 && Math.abs(now - card.was) <= 0.5) {
+      if (near(off, 0, 0.5)) continue;
+      if (card.as === "margin-bottom" && card.room > 0 && near(now, card.was, 0.5)) {
         // The margin of a last child goes out through the bottom of its parent, and into the next one's.
         // So the room is made inside, and what went out before still does.
         leaks.push(card);
@@ -708,12 +724,11 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     timer = 0;
     if (watched.size) return;
     const made: [Layout, string][] = [];
-    const [e, t] = [env(), today()];
     const depth = win.innerHeight;
     const make = (leaves: Leaf[], ground: Element | null, more: Partial<Layout>): Layout | undefined => {
       if (!leaves.some((l) => isBar(l.bone))) return undefined;
       const bones = leaves.map((l) => l.bone);
-      return { k: "", u: key, s: "0", e, w: 0, h: 0, c: 0, t, b: pack(bones), z: sketch(bones), f: coats(leaves, behind(ground)), ...more };
+      return { k: "", u: key, s: "0", e: env(), w: 0, h: 0, c: 0, t: today(), b: pack(bones), z: sketch(bones), f: coats(leaves, behind(ground)), ...more };
     };
     const cut = (el: Element) => el.scrollHeight > depth && { l: 1 };
     // The query may have been written while it loaded; another path is another page.
@@ -738,7 +753,7 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     }
     // Kept for as long as the page may still change, and then measured again.
     win.clearTimeout(after);
-    after = win.setTimeout(done, Math.max(0, until - performance.now()));
+    after = win.setTimeout(done, until - performance.now());
     const now = (store ??= read());
     const face = (l: Layout) => JSON.stringify({ ...l, x: 0 });
     // The page is what the store already says: write nothing.
@@ -746,7 +761,11 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       const causes = (o: Layout) => (o.x ?? "").split(" ");
       return !now.some((o) => face(o) === face(l) && causes(o).includes(x)) || now.some((o) => o.k === l.k && o.u === l.u && o.p === l.p && causes(o).includes(`${x}?`));
     });
-    if (!news.length) return;
+    if (!news.length) {
+      // It is stored, so it need not be held as well; where storing was refused this is all there is.
+      if (storage[KEY]) store = undefined;
+      return;
+    }
     write((all) => {
       const text = (l: Layout) => JSON.stringify(l);
       const was = mine ? [...all.filter((l) => !mine!.added.has(text(l))), ...mine.gone] : all;
@@ -813,17 +832,13 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
   // --------------------------------------------------------------- watching
 
   const alive = (bar: Element) => bar.isConnected && isPlaceholder(bar) && bar.checkVisibility();
+  /** What belongs to one wait is cleared where the next begins. */
   const reset = () => {
     regions.clear();
     cards.clear();
     watched.clear();
-    before.clear();
     targets.clear();
     late.clear();
-    arrived.clear();
-    spent = new WeakSet();
-    grown = new WeakSet();
-    settled = new WeakSet();
     window_ = undefined;
     locked = undefined;
     between.clear();
@@ -839,7 +854,6 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
     before.clear();
     arrived.clear();
     spent = new WeakSet();
-    grown = new WeakSet();
     settled = new WeakSet();
   };
 
@@ -986,26 +1000,30 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
       // First, because it moves everything below it to where it will be.
       if (!alone) expect();
       const e = env();
-      const chosen = new Map<Element, Layout>();
       const found = new Map<Element, Layout | undefined>();
       const all = layouts();
-      for (const chain of watched.values()) {
-        if (chain.some((c) => regions.has(c))) continue;
-        for (const c of chain) {
-          if (spent.has(c)) break;
-          if (!found.has(c)) {
-            const w = c.getBoundingClientRect().width;
-            const b = before.get(c);
-            found.set(c, w && b ? best(all, { k: hash(b.path), u: key, s: () => String(b.count), e, w, v: win.innerWidth, x: b.x }) : undefined);
-          }
-          const l = found.get(c);
-          if (l) {
-            chosen.set(c, l);
-            break;
+      // Where a page was given up, the parts of it that are known by themselves are still drawn.
+      const chosen = new Map<Element, Layout>();
+      do {
+        chosen.clear();
+        for (const chain of watched.values()) {
+          if (chain.some((c) => regions.has(c))) continue;
+          for (const c of chain) {
+            if (spent.has(c)) break;
+            if (!found.has(c)) {
+              const w = c.getBoundingClientRect().width;
+              const b = before.get(c);
+              found.set(c, w && b ? best(all, { k: hash(b.path), u: key, s: () => String(b.count), e, w, v: win.innerWidth, x: b.x }) : undefined);
+            }
+            const l = found.get(c);
+            if (l) {
+              chosen.set(c, l);
+              break;
+            }
           }
         }
-      }
-      cover(chosen);
+        cover(chosen);
+      } while ([...chosen.keys()].some((c) => spent.has(c)));
     }
     apply();
     lock();

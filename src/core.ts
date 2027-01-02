@@ -53,6 +53,8 @@ export interface Layout {
   n?: number;
 }
 
+export const near = (a: number, b: number, by = 1): boolean => Math.abs(a - b) <= by;
+
 export function hash(text: string): string {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
@@ -142,7 +144,7 @@ export function sketch(bones: Bone[]): string {
 export function alike(a: string, b: string): boolean {
   if (a === b) return true;
   const [x, y] = [a, b].map((s) => s.split(".").map((n) => Number.parseInt(n, 36)));
-  const shared = x!.filter((n) => y!.some((m) => Math.abs(n - m) <= 1)).length;
+  const shared = x!.filter((n) => y!.some((m) => near(n, m))).length;
   return shared / (x!.length + y!.length - shared) >= 0.6;
 }
 
@@ -219,7 +221,7 @@ function part(high: Bone, low: Bone): boolean {
   if (gap >= (words ? Math.max(4, flat * 0.4) + 0.5 : NEAR) || (at > 1 && (a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1]))) return false;
   const small = a[3] * a[4] < b[3] * b[4] ? a : b;
   const long = a[at + 2]! > b[at + 2]! ? a : b;
-  if (words || (at < 2 && Math.abs(a[2] - b[2]) <= 1 && Math.abs(a[4] - b[4]) <= 1)) {
+  if (words || (at < 2 && near(a[2], b[2]) && near(a[4], b[4]))) {
     // One bar, as high as the longer of the two.
     const end = Math.max(a[1] + a[3], b[1] + b[3]);
     for (const k of [2, 4, 5]) a[k] = long[k]!;
@@ -349,7 +351,7 @@ export function blend(all: Layout[], l: Layout, w: number, x: string, v?: number
 /** How alike two shapes are, in windows this far apart; 0 for not the same thing. */
 const like = (far: number) => (a: Bone, b: Bone) => {
   const [dx, dw] = [Math.abs(a[1] - b[1]), Math.abs(a[3] - b[3])];
-  return a[0] === b[0] && Math.abs(a[4] - b[4]) <= (a[0] === BARS ? 1 : far) && dx <= far + 1 && dw <= far + 1 ? 1 + 1 / (1 + dx + dw) : 0;
+  return a[0] === b[0] && near(a[4], b[4], a[0] === BARS ? 1 : far) && dx <= far + 1 && dw <= far + 1 ? 1 + 1 / (1 + dx + dw) : 0;
 };
 /** Whether nothing turned between them: the same shapes, each moved a little. */
 function even(l: Layout, o: Layout): boolean {
@@ -495,7 +497,7 @@ export function journey(from: Bone[], to: Bone[]): [Bone[], Bone[]] {
   // is gone; where all are alike, the first ones stay and the last ones close.
   const pairs = align(lines(from), lines(to), (x, y) => {
     if (Math.abs(x[0]![1] - y[0]![1]) > 8) return 0;
-    const kept = x.filter((m) => y.some((n) => Math.abs(m[1] - n[1]) <= 2 && Math.abs(m[3] - n[3]) <= 2)).length;
+    const kept = x.filter((m) => y.some((n) => near(m[1], n[1], 2) && near(m[3], n[3], 2))).length;
     return 1 + kept / Math.max(x.length, y.length) / 2;
   });
   // What closes above the first line that stays, closes on its top.
@@ -526,7 +528,7 @@ export function extend(bones: Bone[], until: number, from = 0): Bone[] {
   const top = (i: number) => all[i]![0]![2];
   const matches = (i: number, j: number) => {
     const [a, b] = [all[i]!, all[j]!];
-    return a[0]![0] === b[0]![0] && Math.abs(a[0]![1] - b[0]![1]) <= 2 && Math.abs(a.length - b.length) <= 1;
+    return a[0]![0] === b[0]![0] && near(a[0]![1], b[0]![1], 2) && near(a.length, b.length);
   };
   // The last row may have been cut in half by the end of the window.
   for (let cut = 0; cut <= 8; cut++) {
@@ -534,7 +536,7 @@ export function extend(bones: Bone[], until: number, from = 0): Bone[] {
     for (let step = 1; step <= Math.min(12, n / 3); step++) {
       const gap = top(n - 1) - top(n - 1 - step);
       let i = n - 1 - step;
-      while (i >= 0 && gap > 8 && matches(i, i + step) && Math.abs(top(i + step) - top(i) - gap) <= 1) i--;
+      while (i >= 0 && gap > 8 && matches(i, i + step) && near(top(i + step) - top(i), gap)) i--;
       const times = Math.floor((n - 1 - i) / step);
       if (times < 3) continue;
       const count = Math.min(times - 1, 4);

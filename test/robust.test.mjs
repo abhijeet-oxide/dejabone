@@ -881,6 +881,27 @@ describe("robust", { concurrency: 4 }, () => {
     });
   }
 
+  it("a label that only makes way for an icon is where it was: its page is drawn", async () => {
+    const tile = (i, icon, x) => `<section class=k>${icon}<div><small>Figure number ${i}</small><div>${x}</div></div></section>`;
+    const tiles = (icon, x) => `<div class=g>${[1, 2, 3].map((i) => tile(i, icon, x)).join("")}</div>`;
+    const v = await own(here, "icons", `
+      m.innerHTML = ${JSON.stringify(`${tiles("", "<div class=bone style='width:60px'></div>")}<section class=k><div>${B}</div></section>`)};
+      await wait(W());
+      m.innerHTML = ${JSON.stringify(`${tiles("<span class=i></span>", "<b>42</b>")}<section class=k><div>${[1, 2, 3].map((i) => `<p>Row number ${i}</p>`).join("")}</div></section>`)}`, {
+      head: "<style>.k{border:1px solid #ccc;border-radius:8px;background:#fff;margin:0 0 16px;padding:16px;display:flex;gap:16px}.g{display:flex;gap:16px}.g>*{flex:1}.i{width:38px;height:38px;border-radius:8px;background:#def}</style>",
+    });
+    await v.go();
+    await v.learnt();
+    await v.go(1_500);
+    await v.page.waitForTimeout(800);
+    const shapes = await drawn(v.page);
+    await v.page.waitForTimeout(1_800);
+    const figures = await v.page.evaluate(() => [...document.querySelectorAll(".k b")].map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, w: r.width, t: r.top, b: r.bottom }; }));
+    for (const f of figures) assert.ok(shapes.some((s) => Math.abs(s.x - f.l) <= 2 && Math.abs(s.w - f.w) <= 2 && s.y < f.b && s.y + s.h > f.t), `the figure at ${JSON.stringify(f)} is not drawn as it was: ${JSON.stringify(shapes)}`);
+    assert.deepEqual(v.errors, []);
+    await v.close();
+  });
+
   it("where a page cannot be put in its place, no part of it is drawn in the card of another part", async () => {
     // Started late, the page is on screen already and is not moved: then its cards are not where they were remembered.
     const card = (id, body) => `<section class=k id=${id}><header><b>Title of ${id}</b><button>By route</button></header><div>${body}</div></section>`;

@@ -393,8 +393,8 @@ export function install({ classes = [], reducedMotion: still = calmest, variant 
           continue;
         }
       }
-      // How surely this is what was remembered so far down: a title may have another number in it, so one of its ends will do.
-      const fits = ({ bone: o }: Live, down = 0) => Math.max(0, ...bones.map((b) => (isBar(b) && near(b[2], o[2] + down, 2) && near(b[4], o[4]) ? +near(b[1], o[1]) + +near(b[1] + b[3], o[1] + o[3]) : 0)));
+      // How surely this is what was remembered so far down: a title may have another number in it, or make way for an icon, so its start or its length will do.
+      const fits = ({ bone: o }: Live, down = 0) => Math.max(0, ...bones.map((b) => (isBar(b) && near(b[2], o[2] + down, 2) && near(b[4], o[4]) ? +near(b[1], o[1]) + +near(b[3], o[3]) : 0)));
       const isOff = (l: Live) => l.el !== el && isEarly(l) && !slides(l) && !fits(l);
       const held: [Element, Layout][] = alone ? [] : [...hits].filter(([inner]) => inner !== el && el.contains(inner));
       const pushes: [Element, number][] = [];
